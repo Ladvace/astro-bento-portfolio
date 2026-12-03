@@ -1,0 +1,224 @@
+<div
+  id="xmas-lights"
+  class="xmas-lights"
+  aria-hidden="true"
+  hidden
+  transition:persist
+>
+</div>
+
+<script>
+  import { isFestive, onLayoutChange, WARM_WHITE } from "../lib/festive";
+  import { PIXEL } from "../lib/helpers";
+
+  const SHORT_SAG = [2, 4];
+  const LONG_SAG = [5, 7];
+  const MAX_SAG = LONG_SAG[1];
+  const LONG_CHANCE = 0.3;
+
+  function gridLines(): { size: number; first: number } {
+    const gridStyle = getComputedStyle(document.body, "::before");
+    const size = parseFloat(gridStyle.backgroundSize) || 64;
+    const boxWidth = parseFloat(gridStyle.width) || window.innerWidth;
+    const boxLeft = (window.innerWidth - boxWidth) / 2;
+    const posX = gridStyle.backgroundPositionX.split(",")[0].trim();
+    const offset = posX.endsWith("%")
+      ? (parseFloat(posX) / 100) * (boxWidth - size)
+      : parseFloat(posX) || 0;
+    const first = (((boxLeft + offset) % size) + size) % size;
+    return { size, first };
+  }
+
+  const pixelRect = (column: number, row: number, width = 1, height = 1) =>
+    `M${column * PIXEL} ${row * PIXEL}h${width * PIXEL}v${height * PIXEL}h${-width * PIXEL}z`;
+
+  function random(seed: number) {
+    let state = (seed * 2654435761) >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+      mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  type Bulb = { progress: number; kind: string; blink: string };
+  type Swag = { start: number; span: number; sag: number; bulbs: Bulb[] };
+
+  const between = (rand: () => number, [low, high]: number[]) =>
+    low + Math.floor(rand() * (high - low + 1));
+
+  function swag(start: number, span: number, seed: number): Swag {
+    const rand = random(seed + 1000);
+    const sag = between(rand, span > 1 ? LONG_SAG : SHORT_SAG);
+    const roll = rand();
+    const spots =
+      span > 1
+        ? roll < 0.5
+          ? [0.4 + rand() * 0.2]
+          : [0.22 + rand() * 0.12, 0.66 + rand() * 0.12]
+        : roll < 0.12
+          ? []
+          : roll < 0.9
+            ? [0.35 + rand() * 0.3]
+            : [0.22 + rand() * 0.1, 0.68 + rand() * 0.1];
+
+    const bulbs = spots.map((progress) => {
+      const pick = rand();
+      const kind = pick < 0.08 ? "is-dead" : pick < 0.45 ? "is-warm" : "";
+      const blink =
+        kind === "is-dead" || rand() < 0.3
+          ? "animation:none"
+          : `animation-duration:${(1.8 + rand() * 2.8).toFixed(2)}s;animation-delay:-${(rand() * 4).toFixed(2)}s`;
+      return { progress, kind, blink };
+    });
+    return { start, span, sag, bulbs };
+  }
+
+  const wireY = (sag: number, progress: number) =>
+    Math.round(sag * 4 * progress * (1 - progress));
+
+  function bulb(centre: number, top: number, kind: string, blink: string) {
+    const left = centre - 1;
+    const halo = [
+      pixelRect(left - 1, top + 1, 5, 2),
+      pixelRect(left, top, 3, 4),
+    ].join("");
+    const body = [
+      pixelRect(left, top + 1, 3, 2),
+      pixelRect(left + 1, top + 3),
+    ].join("");
+    return `<g class="xmas-bulb ${kind}" style="${blink}">
+      <path class="xmas-halo" d="${halo}"/>
+      <path class="xmas-cap" d="${pixelRect(left + 1, top)}"/>
+      <path class="xmas-glass" d="${body}"/>
+      <path class="xmas-shine" d="${pixelRect(left, top + 1)}"/>
+    </g>`;
+  }
+
+  function build(container: HTMLElement, size: number, first: number) {
+    const width = window.innerWidth;
+    const centre = Math.floor((width / 2 - first) / size);
+    const skipped = (line: number) =>
+      (line - centre) % 2 === 0 && random(line - centre + 5000)() < LONG_CHANCE;
+
+    const swags: Swag[] = [];
+    let line = Math.floor(-first / size) - 2;
+    if (skipped(line)) line--;
+    while (first + line * size < width) {
+      const span = skipped(line + 1) ? 2 : 1;
+      swags.push(swag(line, span, line - centre));
+      line += span;
+    }
+
+    let wire = "";
+    let swagIndex = 0;
+    for (let column = 0; column < Math.ceil(width / PIXEL); column++) {
+      const pos = (column + 0.5) * PIXEL - first;
+      while (
+        swagIndex < swags.length - 1 &&
+        (swags[swagIndex].start + swags[swagIndex].span) * size <= pos
+      )
+        swagIndex++;
+      const { start, span, sag } = swags[swagIndex];
+      wire += pixelRect(
+        column,
+        wireY(sag, (pos - start * size) / (span * size)),
+      );
+    }
+
+    let bulbs = "";
+    for (const { start, span, sag, bulbs: list } of swags) {
+      for (const { progress, kind, blink } of list) {
+        const centre = Math.round(
+          (first + (start + progress * span) * size) / PIXEL,
+        );
+        if (centre < 2 || centre * PIXEL > width) continue;
+        const snappedProgress =
+          ((centre + 0.5) * PIXEL - first - start * size) / (span * size);
+        bulbs += bulb(centre, wireY(sag, snappedProgress) + 1, kind, blink);
+      }
+    }
+
+    container.style.setProperty("--warm-white", WARM_WHITE);
+    container.innerHTML = `<svg width="${width}" height="${(MAX_SAG + 6) * PIXEL}" shape-rendering="crispEdges">
+      <path class="xmas-wire" d="${wire}"/>${bulbs}
+    </svg>`;
+  }
+
+  function init() {
+    const container = document.getElementById("xmas-lights");
+    if (!container) return;
+    const show = isFestive();
+    container.hidden = !show;
+    if (!show) return;
+
+    const { size, first } = gridLines();
+    const key = `${window.innerWidth}|${size}|${first}`;
+    if (container.dataset.key === key) return;
+    container.dataset.key = key;
+    build(container, size, first);
+  }
+
+  onLayoutChange(init);
+</script>
+
+<style is:global>
+  .xmas-lights {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 45;
+  }
+  .xmas-lights svg {
+    display: block;
+  }
+  .xmas-wire {
+    fill: var(--darkslate-400);
+  }
+  .xmas-bulb {
+    --bulb: var(--primary-500);
+    animation: xmas-blink 3s steps(1, end) infinite;
+  }
+  .xmas-bulb.is-warm {
+    --bulb: var(--warm-white);
+  }
+  .xmas-cap {
+    fill: var(--darkslate-300);
+  }
+  .xmas-glass {
+    fill: var(--bulb);
+  }
+  .xmas-shine {
+    fill: color-mix(in srgb, var(--bulb) 40%, white);
+  }
+  .xmas-halo {
+    fill: var(--bulb);
+    opacity: 0.16;
+  }
+  .xmas-bulb.is-dead {
+    --bulb: var(--darkslate-300);
+  }
+  .xmas-bulb.is-dead .xmas-halo {
+    display: none;
+  }
+  @keyframes xmas-blink {
+    0% {
+      opacity: 1;
+    }
+    72% {
+      opacity: 0.3;
+    }
+    86% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .xmas-bulb {
+      animation: none;
+    }
+  }
+</style>
