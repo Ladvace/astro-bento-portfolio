@@ -12,9 +12,7 @@ const defaults = {
     firstName: "Gianmarco",
     lastName: "Cavallo",
     fullName: "Gianmarco Cavallo",
-    shortName: "Gianmarco",
-    jobTitle: "Freelance Full Stack Developer",
-    twitterHandle: "gianmarcocavallo", // without "@"
+    jobTitle: "Full Stack Developer",
   },
   location: {
     countryName: "Italy",
@@ -23,16 +21,11 @@ const defaults = {
   },
   links: {
     github: "https://github.com/Ladvace",
+    repo: "https://github.com/Ladvace/astro-bento-portfolio",
     linkedin: "https://www.linkedin.com/in/gianmarco-cavallo/",
     medium: "https://ladvace.medium.com/",
-    discord: "https://discordapp.com/users/163300027618295808",
-    dribble: "https://dribbble.com/Ladvace_Jace",
-    email: "contact@gianmarcocavallo.com",
-  },
-  cal: {
-    username: "ladvace",
-    durationNamespace: "15min",
-    origin: "https://cal.com",
+    dribbble: "https://dribbble.com/Ladvace_Jace",
+    behance: "https://www.behance.net/Ladvace",
   },
   visitedCountries: [
     "France",
@@ -46,26 +39,26 @@ const defaults = {
     "Hungary",
     "Portugal",
     "Morocco",
-    "Greece",
     "Spain",
     "Netherlands",
     "Belgium",
-    "Spain",
   ],
   works: { detailPages: false, descriptions: false },
 };
-
 
 function toCsvArray(value) {
   if (!value?.trim()) return [];
   return value
     .split(",")
-    .map((s) => s.trim())
+    .map((entry) => entry.trim())
     .filter(Boolean);
 }
 
-function generateSiteConfigFile(siteConfig) {
-  return `export const SITE = ${JSON.stringify(siteConfig, null, 2)};\n`;
+function generateSiteConfigFile(domain, siteConfig) {
+  return `export const DOMAIN = ${JSON.stringify(domain)};
+
+export const SITE = ${JSON.stringify(siteConfig, null, 2)};
+`;
 }
 
 async function updateDotEnv(envPath, updates) {
@@ -105,10 +98,22 @@ async function main() {
     return answer.length ? answer : defaultValue;
   };
 
-  const siteUrl = await askOnce(
-    "Site URL (used for sitemap/robots)",
-    defaults.site.url,
-  );
+  let siteUrl;
+  let domain;
+  while (!domain) {
+    const answer = await askOnce(
+      "Site URL (used for sitemap/robots)",
+      defaults.site.url,
+    );
+    siteUrl = /^https?:\/\//i.test(answer) ? answer : `https://${answer}`;
+    try {
+      domain = new URL(siteUrl).hostname;
+    } catch {
+      console.log(`"${answer}" is not a valid URL. Try again.`);
+    }
+  }
+  const normalizedSiteUrl = siteUrl.endsWith("/") ? siteUrl : `${siteUrl}/`;
+
   const fullName = await askOnce("Author full name", defaults.author.fullName);
   const firstName = await askOnce(
     "Author first name",
@@ -128,42 +133,28 @@ async function main() {
     defaults.location.countryCode,
   );
   const timezone = await askOnce("Timezone (IANA)", defaults.location.timezone);
-  const twitterHandle = await askOnce(
-    "Twitter handle (without @)",
-    defaults.author.twitterHandle,
-  );
-  const email = await askOnce("Contact email", defaults.links.email);
+  const email = await askOnce("Contact email", `contact@${domain}`);
 
   const github = await askOnce("GitHub URL", defaults.links.github);
+  const repo = await askOnce("Portfolio repo URL", defaults.links.repo);
   const linkedin = await askOnce("LinkedIn URL", defaults.links.linkedin);
   const medium = await askOnce("Medium URL", defaults.links.medium);
-  const discord = await askOnce("Discord URL", defaults.links.discord);
-  const dribble = await askOnce("Dribbble URL", defaults.links.dribble);
-
-  const calUsername = await askOnce(
-    "Cal.com username (data-cal-link)",
-    defaults.cal.username,
-  );
-  const calNamespace = await askOnce(
-    "Cal.com duration namespace (Cal.ns[...])",
-    defaults.cal.durationNamespace,
-  );
+  const dribbble = await askOnce("Dribbble URL", defaults.links.dribbble);
+  const behance = await askOnce("Behance URL", defaults.links.behance);
 
   const visitedCountriesCsv = await askOnce(
     "Visited countries (comma-separated)",
     defaults.visitedCountries.join(", "),
   );
 
-
   const siteConfig = {
-    site: { url: siteUrl },
+    site: { domain, url: normalizedSiteUrl },
     author: {
       firstName,
       lastName,
       fullName,
       shortName: firstName,
       jobTitle,
-      twitterHandle,
     },
     location: {
       countryName,
@@ -172,26 +163,26 @@ async function main() {
     },
     links: {
       github,
+      repo,
       linkedin,
       medium,
-      discord,
-      dribble,
+      dribbble,
+      behance,
       email,
     },
-    cal: {
-      username: calUsername,
-      durationNamespace: calNamespace,
-      origin: defaults.cal.origin,
-    },
-    visitedCountries: toCsvArray(visitedCountriesCsv),
+    visitedCountries: [...new Set(toCsvArray(visitedCountriesCsv))],
     works: defaults.works,
   };
 
   const siteConfigPath = path.join(repoRoot, "src", "site-config.ts");
-  await writeFile(siteConfigPath, generateSiteConfigFile(siteConfig), "utf8");
+  await writeFile(
+    siteConfigPath,
+    generateSiteConfigFile(domain, siteConfig),
+    "utf8",
+  );
 
   const envPath = path.join(repoRoot, ".env");
-  await updateDotEnv(envPath, { SITE_URL: siteUrl });
+  await updateDotEnv(envPath, { SITE_URL: normalizedSiteUrl });
 
   r.close();
 

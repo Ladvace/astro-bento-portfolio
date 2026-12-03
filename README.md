@@ -2,7 +2,16 @@
 
 A modern, bento-style personal portfolio built with **[Astro](https://astro.build)**.
 
-![astro-bento-portfolio — a bento-like personal portfolio template](public/preview.webp)
+<table>
+  <tr>
+    <th>Desktop</th>
+    <th>Mobile</th>
+  </tr>
+  <tr>
+    <td width="76%"><img src="public/preview.webp" alt="astro-bento-portfolio on desktop — a bento-like personal portfolio template" /></td>
+    <td width="24%"><img src="public/preview-mobile.webp" alt="astro-bento-portfolio on mobile" /></td>
+  </tr>
+</table>
 
 **Live:** [gianmarcocavallo.com](https://gianmarcocavallo.com/) · **Demo:** [demo.gianmarcocavallo.com](https://demo.gianmarcocavallo.com/)
 
@@ -11,12 +20,15 @@ A modern, bento-style personal portfolio built with **[Astro](https://astro.buil
 ## Features
 
 - <img src=".github/readme/icons/puzzle.svg" width="16" height="16" alt="" /> **Bento-grid layout** — sleek, minimal, single-page-first design
-- <img src=".github/readme/icons/palette.svg" width="16" height="16" alt="" /> **Switchable UI themes** — glass, sharp, neon and paper styles, with color variants
+- <img src=".github/readme/icons/palette.svg" width="16" height="16" alt="" /> **Switchable UI themes** — default, glass, sharp and neon styles, with color variants
 - <img src=".github/readme/icons/phone.svg" width="16" height="16" alt="" /> **Fully responsive**
 - <img src=".github/readme/icons/pencil.svg" width="16" height="16" alt="" /> **Blog** with Markdown content, reading-time estimates and **RSS** (`/rss.xml`)
 - <img src=".github/readme/icons/puzzle.svg" width="16" height="16" alt="" /> **Works** — Markdown case studies for your projects (`/works`)
 - <img src=".github/readme/icons/speech.svg" width="16" height="16" alt="" /> **Guestbook** — visitors can leave messages and reactions (backed by libSQL)
 - <img src=".github/readme/icons/globe.svg" width="16" height="16" alt="" /> **Interactive 3D globe** and a **travel map** of visited countries
+- <img src=".github/readme/icons/globe.svg" width="16" height="16" alt="" /> **Time zone card** — your time next to the visitor's, with a daylight bar for each (day above the horizon, night below) that you can drag to compare times
+- <img src=".github/readme/icons/bolt.svg" width="16" height="16" alt="" /> **Evolution page** (`/evolution`) — desktop and mobile screenshots of each version of the site
+- <img src=".github/readme/icons/palette.svg" width="16" height="16" alt="" /> **Seasonal touches** — snow and string lights from Dec 1 to Jan 6 (force them with `?xmas=1` or `?xmas=0`)
 - <img src=".github/readme/icons/flask.svg" width="16" height="16" alt="" /> **Playground** — a collection of animation/interaction experiments (GSAP morphs, Rive, WebGL-ish effects, scroll animations, and more)
 - <img src=".github/readme/icons/speaker.svg" width="16" height="16" alt="" /> Subtle **UI sound effects** (toggleable)
 - <img src=".github/readme/icons/rocket.svg" width="16" height="16" alt="" /> **Performance & SEO optimized** — sitemap, robots.txt, Open Graph tags
@@ -36,8 +48,8 @@ A modern, bento-style personal portfolio built with **[Astro](https://astro.buil
 
 ## Prerequisites
 
-- **Node.js** `24.13.0` (see [`.nvmrc`](.nvmrc) — run `nvm use`)
-- **[pnpm](https://pnpm.io/)** (this repo uses `pnpm@10`)
+- **Node.js** `26.13.0` (see [`.nvmrc`](.nvmrc) — run `nvm use`)
+- **[pnpm](https://pnpm.io/)** (this repo uses `pnpm@12`)
 
 ## Getting Started
 
@@ -65,8 +77,12 @@ This walks you through your name, links, email, location/timezone and more, upda
 
 A few things the script **doesn't** cover:
 
-- Swap the avatar/memoji images — replace `src/assets/me-dither*.webp` with your own.
+- Swap the avatar — the spinning memoji is a set of sprite sheets in `public/avatar-spin*.webp` (built by `scripts/dither-avatar.mjs` from rendered turntable frames), and the walking companion is `public/avatar-atlas.webp`.
 - Remove (or replace with your own ID) the **Umami analytics** script tag in `src/layouts/BasicLayout.astro`.
+
+### Testing the time zone card
+
+On the dev server you can pretend to be somewhere else: `?tz=America/New_York` sets the visitor's timezone, and `?home-tz=Asia/Tokyo` replaces yours. Any IANA timezone name works. Both are ignored in production builds.
 
 ### Works or Blog on the home grid
 
@@ -116,12 +132,13 @@ To host a demo next to your real site, create a second Netlify site from the sam
 
 ## Database (Guestbook) (optional)
 
-The guestbook uses [Drizzle ORM](https://orm.drizzle.team/) over a remote **libSQL** database (e.g. [Turso](https://turso.tech/)). The rest of the site builds and runs without it; only the guestbook page needs it. Provide your database credentials as environment variables:
+The guestbook uses [Drizzle ORM](https://orm.drizzle.team/) over a remote **libSQL** database (e.g. [Turso](https://turso.tech/)). The rest of the site builds and runs without it; without it the guestbook page shows a "not set up" notice and is left out of the sitemap. Provide your database credentials as environment variables:
 
 ```bash
 TURSO_DATABASE_URL=libsql://<your-database>.turso.io
 TURSO_AUTH_TOKEN=<your-auth-token>
 GUESTBOOK_ADMIN_SECRET=<output of: openssl rand -hex 32>
+RATE_LIMIT_SECRET=<output of: openssl rand -hex 32>
 ```
 
 Only you can reply to guestbook messages. Log in at `/guestbook/login` with `GUESTBOOK_ADMIN_SECRET` and the reply forms appear on the guestbook. Without a secret of at least 32 characters, replying stays disabled.
@@ -142,7 +159,9 @@ CREATE TABLE "Guestbook" (
 
 The client and schema live in `src/lib/db.ts`. `createdAt` is stored as an ISO 8601 string.
 
-> These variables must be set in your deploy environment. If you don't need the guestbook, delete `src/lib/db.ts`, `src/pages/guestbook.astro`, `src/pages/guestbook/login.astro`, `src/lib/guestbook-auth.ts` and the `src/pages/api/guestbook.ts` / `api/guestbook/session.ts` / `reactions.ts` routes.
+Rate limits for new messages and hearts are counted in a `RateLimit` table, which is created automatically the first time it's used. It holds only network keys hashed with `RATE_LIMIT_SECRET` (falling back to the database token), and expired rows are cleared out every so often as new ones arrive.
+
+> These variables must be set in your deploy environment, for both builds and functions: the build reads `TURSO_DATABASE_URL` to decide whether the guestbook goes in the sitemap. If you don't need the guestbook, delete `src/pages/guestbook.astro`, the `src/pages/guestbook/`, `src/pages/api/` and `src/components/guestbook/` folders, and `src/lib/db.ts`, `src/lib/db-env.ts`, `src/lib/rate-limit.ts` and every `src/lib/guestbook*.ts` file.
 
 ## Deploy on Netlify <img src=".github/readme/icons/rocket.svg" width="24" height="24" alt="" />
 
