@@ -12,20 +12,12 @@ export async function getStaticPaths() {
   }));
 }
 
-const { id } = Astro.params;
-
-const entry = id ? await getEntry("works", id) : undefined;
-
-if (!entry) {
-  return Astro.redirect("/404");
-}
+const entry = await getEntry("works", Astro.params.id);
+if (!entry) throw new Error(`Missing work entry: ${Astro.params.id}`);
 
 const { Content } = await render(entry);
 ---
 
-<LayoutWork
-  title={`${entry.data.title} | ${SITE.author.fullName}`}
-  work={entry.data}
->
+<LayoutWork work={entry.data}>
   <Content />
 </LayoutWork>

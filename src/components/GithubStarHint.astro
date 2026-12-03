@@ -91,6 +91,14 @@ const SHAFT =
     height: auto;
   }
 
+  [data-placement="side"][data-compact] .github-star-hint-arrow > svg {
+    width: 36px;
+  }
+
+  [data-placement="side"][data-compact] .github-star-hint-label {
+    width: 52px;
+  }
+
   /* Below: tucked under the button, the arrow pointing up at it. */
   [data-placement="below"] {
     align-items: flex-start;
@@ -183,13 +191,17 @@ const SHAFT =
       const { scrollX, scrollY } = window;
 
       hint.dataset.placement = "side";
-      const left = button.left - hint.offsetWidth - GAP;
-      if (left >= GAP) {
-        hint.style.left = `${left + scrollX}px`;
-        hint.style.top = `${button.bottom - hint.offsetHeight - 26 + scrollY}px`;
-        return;
+      for (const compact of [false, true]) {
+        hint.toggleAttribute("data-compact", compact);
+        const left = button.left - hint.offsetWidth - GAP;
+        if (left >= GAP) {
+          hint.style.left = `${left + scrollX}px`;
+          hint.style.top = `${button.bottom - hint.offsetHeight - (compact ? 14 : 26) + scrollY}px`;
+          return;
+        }
       }
 
+      hint.removeAttribute("data-compact");
       hint.dataset.placement = "below";
       hint.style.left = `${button.right - 10 + scrollX}px`;
       hint.style.top = `${button.bottom - 4 + scrollY}px`;

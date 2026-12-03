@@ -6,11 +6,10 @@ import { formatWorkYears } from "../lib/helpers";
 import BasicLayout from "./BasicLayout.astro";
 
 type Props = {
-  title: string;
   work: CollectionEntry<"works">["data"];
 };
 
-const { title, work } = Astro.props;
+const { work } = Astro.props;
 
 const CHIP =
   "text-2xs px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100";
@@ -18,9 +17,9 @@ const LINK =
   "text-sm text-darkslate-100 underline underline-offset-4 hover:text-white";
 ---
 
-<BasicLayout description={work.description} page="work" title={title}>
+<BasicLayout description={work.description} page="work" title={work.title}>
   <main class="mx-auto max-w-3xl w-full p-8 text-neutral-100">
-    <BackLink href="/works" class="mb-8" />
+    <BackLink href="/works/" class="mb-8" />
     <header class="my-10 flex flex-col gap-4">
       <h1 class="text-5xl font-semibold m-0">{work.title}</h1>
       <p class="text-darkslate-100 m-0">{work.description}</p>

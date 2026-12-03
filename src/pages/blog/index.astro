@@ -8,13 +8,15 @@ import { SITE } from "../../site-config";
 export const prerender = true;
 
 const posts = (await getCollection("blog")).sort(
-  (a, b) => (b.data.pubDate?.valueOf() ?? 0) - (a.data.pubDate?.valueOf() ?? 0),
+  (first, second) =>
+    second.data.pubDate.valueOf() - first.data.pubDate.valueOf(),
 );
 ---
 
 <Layout
-  description="Software developer with strong focus on the user experience animations and micro interactions"
-  title={`${SITE.author.fullName} - Blog`}
+  description={`Writing by ${SITE.author.fullName} on frontend development, web animation, micro-interactions and design engineering.`}
+  title="Blog"
+  noindex={posts.length === 0}
 >
   <main
     class="w-screen min-h-screen flex flex-col justify-start items-start max-w-3xl mx-auto p-8"
@@ -31,20 +33,16 @@ const posts = (await getCollection("blog")).sort(
         <ul class="w-full flex flex-col divide-y divide-darkslate-400">
           {posts.map(({ id, data }) => (
             <li class="py-5">
-              <a href={`/blog/${id}`} class="group flex flex-col gap-1">
+              <a href={`/blog/${id}/`} class="group flex flex-col gap-1">
                 <span class="text-xl font-semibold text-neutral-100 group-hover:text-primary-500 transition-colors duration-150">
                   {data.title}
                 </span>
-                {data.pubDate && (
-                  <span class="text-xs text-darkslate-300">
-                    {formatDate(data.pubDate)}
-                  </span>
-                )}
-                {data.description && (
-                  <span class="text-sm text-darkslate-100">
-                    {data.description}
-                  </span>
-                )}
+                <span class="text-xs text-darkslate-300">
+                  {formatDate(data.pubDate)}
+                </span>
+                <span class="text-sm text-darkslate-100">
+                  {data.description}
+                </span>
               </a>
             </li>
           ))}

@@ -18,6 +18,7 @@
 
 <script>
   import { applyAppearance } from "../lib/appearance";
+  import { prefersReducedMotion } from "../lib/motion-gate";
 
   const TARGET_CELL_SIZE = 30;
   const COVER_DURATION = 0.2;
@@ -33,8 +34,9 @@
   let running: Animation[] = [];
 
   function buildGrid() {
-    gridCols = Math.max(1, Math.round(window.innerWidth / TARGET_CELL_SIZE));
-    const cellSize = window.innerWidth / gridCols;
+    const ratio = window.devicePixelRatio || 1;
+    const cellSize = Math.round(TARGET_CELL_SIZE * ratio) / ratio;
+    gridCols = Math.ceil(window.innerWidth / cellSize);
     gridRows = Math.ceil(window.innerHeight / cellSize) + 1;
     overlay.style.gridTemplateColumns = `repeat(${gridCols}, ${cellSize}px)`;
     overlay.style.gridTemplateRows = `repeat(${gridRows}, ${cellSize}px)`;
@@ -97,6 +99,11 @@
   ): Promise<boolean> {
     cancelRunning();
 
+    if (prefersReducedMotion()) {
+      setCellOpacity(to);
+      return Promise.resolve(true);
+    }
+
     const delayFor = cellDelay(spread);
     const durationMs = duration * 1000;
     const batch: Animation[] = [];
@@ -152,7 +159,7 @@
 
   buildGrid();
   applyTheme();
-  setCellOpacity(1);
+  setCellOpacity(prefersReducedMotion() ? 0 : 1);
   requestAnimationFrame(() => reveal());
 
   let resizeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -177,7 +184,7 @@
     const navigationEvent = preparationEvent as AstroBeforePreparationEvent;
     const triggeringElement =
       navigationEvent.sourceElement?.closest<HTMLElement>("[data-skip-loader]");
-    if (triggeringElement) {
+    if (triggeringElement || prefersReducedMotion()) {
       skipNextTransition = true;
       return;
     }

@@ -92,6 +92,7 @@ const BTN = `style-btn ${BTN_BASE}`;
 
 <script>
   import { CHIME, play } from "../lib/sound";
+  import { prefersReducedMotion } from "../lib/motion-gate";
   import {
     applyAppearance,
     BORDER_KEY,
@@ -144,7 +145,7 @@ const BTN = `style-btn ${BTN_BASE}`;
     };
 
     if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      prefersReducedMotion() ||
       !document.querySelector(".card--ns")
     ) {
       settle();

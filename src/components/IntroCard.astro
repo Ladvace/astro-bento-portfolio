@@ -7,11 +7,16 @@ import { SITE } from "../site-config";
 import AvatarSprite from "./AvatarSprite.astro";
 ---
 
-<Card colSpan="md:col-span-3" rowSpan="md:row-span-4" class="pad-lg">
+<Card colSpan="md:col-span-2 lg:col-span-3" rowSpan="md:row-span-4" class="pad-lg">
   <div class="flex w-full h-full items-center">
     <div class="flex flex-col justify-between gap-4">
       <div class="flex flex-col h-full">
-        <h6 class="text-sm font-light m-0 text-darkslate-300">welcome</h6>
+        <h1 class="sr-only">
+          {SITE.author.fullName}, {SITE.author.jobTitle}
+        </h1>
+        <p class="intro-eyebrow text-sm font-light m-0 text-darkslate-300">
+          welcome
+        </p>
 
         <p class="sr-only">
           Hi, I'm {SITE.author.fullName}, a full-stack developer
@@ -19,12 +24,10 @@ import AvatarSprite from "./AvatarSprite.astro";
           startups, consultancy agencies and corporate companies, often as the
           bridge between designers and engineers. If you have a project in mind,
           want to collaborate, or just want to say hello, I'd love to hear from
-          you. Beyond coding, I'm passionate about design, illustration,
-          animation, photography, and parametric 3D modelling. I love
-          travelling, and I have an unusual hobby of collecting vintage
-          passports, fascinating pieces of history.
+          you. Outside of code I'm into design, genealogy, travel photography and
+          old things, like vintage passports.
         </p>
-        <p aria-hidden="true" class="m-0 font-light text-base">
+        <p aria-hidden="true" class="m-0 font-light text-base intro-copy">
           <span>
             Hi, I'm <b class="font-bold">{SITE.author.fullName}</b>, a
             full-stack developer (frontend-leaning) with a good eye for design.
@@ -39,9 +42,8 @@ import AvatarSprite from "./AvatarSprite.astro";
             say hello, I'd love to hear from you.
           </span>
           <span class="block mt-2">
-            Beyond coding, I'm passionate about design, illustration, animation,
-            photography, parametric 3D modelling, and genealogy. I love
-            travelling, and I collect vintage passports.
+            Outside of code I'm into design, genealogy, travel photography and
+            old things, like vintage passports.
           </span>
         </p>
       </div>
@@ -51,6 +53,7 @@ import AvatarSprite from "./AvatarSprite.astro";
             href={SITE.links.github}
             aria-label="github profile"
             target="_blank"
+            rel="me noopener"
           >
             <Button aria-label="github profile">
               <Icon name="pixel-github" />
@@ -63,6 +66,7 @@ import AvatarSprite from "./AvatarSprite.astro";
             href={SITE.links.linkedin}
             aria-label="linkedin profile"
             target="_blank"
+            rel="me noopener"
           >
             <Button aria-label="linkedin profile">
               <Icon name="pixel-linkedin" />
@@ -167,7 +171,10 @@ import AvatarSprite from "./AvatarSprite.astro";
     const liveFrame = () => {
       const spin = avatar
         .getAnimations()
-        .find((a) => (a as CSSAnimation).animationName === "avatar-sprite-row");
+        .find(
+          (animation) =>
+            (animation as CSSAnimation).animationName === "avatar-sprite-row",
+        );
       const progress = spin?.effect?.getComputedTiming().progress;
       return progress == null
         ? frame

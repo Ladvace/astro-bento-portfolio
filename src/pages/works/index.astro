@@ -9,7 +9,7 @@ import { SITE } from "../../site-config";
 export const prerender = true;
 
 const CHIP =
-  "text-3xs px-1.5 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100";
+  "text-2xs px-1.5 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100";
 const LINK = "text-darkslate-100 underline underline-offset-4 hover:text-white";
 
 const works = (await getCollection("works")).sort(
@@ -22,7 +22,7 @@ if (works.length === 0) return Astro.redirect("/");
 ---
 
 <Layout
-  title={`${SITE.author.fullName} - Works`}
+  title="Works"
   description="Selected projects I've designed and built"
 >
   <main class="w-full max-w-3xl mx-auto px-6 py-10 text-white">
@@ -90,7 +90,7 @@ if (works.length === 0) return Astro.redirect("/");
                   <h2 class="text-base font-bold m-0 truncate">
                     {SITE.works.detailPages ? (
                       <a
-                        href={`/works/${id}`}
+                        href={`/works/${id}/`}
                         class="after:absolute after:inset-0 after:content-['']"
                       >
                         {data.title}
@@ -101,7 +101,7 @@ if (works.length === 0) return Astro.redirect("/");
                   </h2>
                   <span
                     class:list={[
-                      "shrink-0 text-3xs uppercase tracking-wider px-1.5 py-0.5 rounded border",
+                      "shrink-0 text-2xs uppercase tracking-wider px-1.5 py-0.5 rounded border",
                       data.personal
                         ? "border-primary-500 text-primary-500"
                         : "border-darkslate-400 text-darkslate-300",

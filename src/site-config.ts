@@ -10,8 +10,7 @@ export const SITE = {
     lastName: "Cavallo",
     fullName: "Gianmarco Cavallo",
     shortName: "Gianmarco",
-    jobTitle: "Freelance Full Stack Developer",
-    twitterHandle: "gianmarcocavallo", // without "@"
+    jobTitle: "Full Stack Developer",
   },
   location: {
     countryName: "Italy",
@@ -39,11 +38,9 @@ export const SITE = {
     "Hungary",
     "Portugal",
     "Morocco",
-    "Greece",
     "Spain",
     "Netherlands",
     "Belgium",
-    "Spain",
   ],
   works: {
     detailPages: false, // case study page per work at /works/<id>

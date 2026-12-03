@@ -1,36 +1,25 @@
 ---
-import { getEntry, render } from "astro:content";
-import { getCollection } from "astro:content";
+import { getCollection, render } from "astro:content";
 import LayoutBlogPost from "../../layouts/LayoutBlogPost.astro";
 
 export const prerender = true;
 
 export async function getStaticPaths() {
-  return (await getCollection("blog")).map(({ id }) => ({
-    params: { id: id as string },
+  return (await getCollection("blog")).map((entry) => ({
+    params: { id: entry.id },
+    props: { entry },
   }));
 }
 
-const { id } = Astro.params;
-
-if (!id) {
-  throw new Error("id is missing");
-}
-
-const entry = await getEntry("blog", id);
-
-if (!entry) {
-  return Astro.redirect("/404");
-}
-
+const { entry } = Astro.props;
 const { Content, remarkPluginFrontmatter } = await render(entry);
 ---
 
 <LayoutBlogPost
-  description={entry.data.description!}
+  description={entry.data.description}
   minutesRead={remarkPluginFrontmatter.minutesRead}
-  pubDate={entry.data.pubDate!}
-  title={entry.data.title!}
+  pubDate={entry.data.pubDate}
+  title={entry.data.title}
 >
   <Content />
 </LayoutBlogPost>

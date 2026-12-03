@@ -109,7 +109,7 @@ const TOOLTIP_STYLES: Record<string, string> = {
   padding: "6px 12px",
   border: "1px solid #383838",
   "border-radius": "8px",
-  "font-family": "var(--font-satoshi), sans-serif",
+  "font-family": "var(--font-site), monospace",
   "font-weight": "500",
   "font-size": "13px",
   "pointer-events": "none",

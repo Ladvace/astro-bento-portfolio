@@ -9,6 +9,7 @@ const CURSOR_TRAIL_OPACITY = [
   0.8, 0.7, 0.6, 0.5, 0.42, 0.34, 0.27, 0.21, 0.15, 0.1, 0.06, 0.03,
 ];
 
+const STILL_MS = 2500;
 const RIPPLE_STEP_MS = 90;
 const RIPPLE_SPAWN_CHANCE = 0.055;
 const RIPPLE_MAX_ACTIVE = 3;
@@ -16,6 +17,17 @@ const RIPPLE_THICKNESS = 1.1;
 const RIPPLE_PEAK_OPACITY = 0.5;
 
 let disposers: (() => void)[] = [];
+
+function animate(
+  el: Element,
+  tick: (timestamp: number) => void,
+  still: () => void,
+  intervalMs = 0,
+) {
+  if (!prefersReducedMotion()) return runWhileVisible(el, tick, intervalMs);
+  still();
+  return () => {};
+}
 
 function renderGrid(
   container: HTMLElement,
@@ -48,9 +60,9 @@ function buildFixedGrid(
   cellStyle: string,
   extraRows = 0,
 ) {
-  const cols = Math.max(1, Math.floor(container.clientWidth / cellSize));
+  const cols = Math.max(1, Math.ceil(container.clientWidth / cellSize));
   const rows =
-    Math.max(1, Math.floor(container.clientHeight / cellSize)) + extraRows;
+    Math.max(1, Math.ceil(container.clientHeight / cellSize)) + extraRows;
   const cells = renderGrid(
     container,
     {
@@ -155,14 +167,27 @@ function initPlaygroundGrid() {
     ripples = [];
   }
 
+  function still() {
+    ripples = Array.from({ length: RIPPLE_MAX_ACTIVE }, () => ({
+      cx: Math.random() * cols,
+      cy: Math.random() * rows,
+      radius: 2 + Math.random() * 6,
+      reach: Math.max(cols, rows) * 0.8,
+    }));
+    step();
+  }
+
   rebuild();
-
-  disposers.push(observeResize(container, rebuild));
-
-  disposers.push(runWhileVisible(container, step, RIPPLE_STEP_MS));
+  disposers.push(
+    observeResize(container, () => {
+      rebuild();
+      if (prefersReducedMotion()) still();
+    }),
+  );
+  disposers.push(animate(container, step, still, RIPPLE_STEP_MS));
 
   const card = document
-    .querySelector<HTMLElement>('a[href="playground"]')
+    .querySelector<HTMLElement>('a[href="/playground/"]')
     ?.closest<HTMLElement>(".card");
   let trailIndices: number[] = [];
 
@@ -197,7 +222,8 @@ function initPlaygroundGrid() {
   };
 
   card?.addEventListener("mousemove", (e: MouseEvent) => {
-    if (!window.matchMedia("(pointer: fine)").matches) return;
+    if (!window.matchMedia("(pointer: fine)").matches || prefersReducedMotion())
+      return;
     const rect = container.getBoundingClientRect();
     const cellIndex =
       Math.floor((e.clientY - rect.top) / cellHeight) * cols +
@@ -285,16 +311,13 @@ function initGuestbookGrid() {
     turns = tiles.map(() => ({ angle: 0 }));
   }
 
-  rebuild();
-
-  disposers.push(observeResize(container, rebuild));
-
   /* A hovered tile turns 90deg, then keeps going to 180deg, which looks
      identical to where it started, so the floor settles back by itself. */
   function turnTile(index: number) {
     const tile = tiles[index];
     const turn = turns[index];
-    if (!tile || !turn || turn.angle % 180 !== 0) return;
+    if (!tile || !turn || turn.angle % 180 !== 0 || prefersReducedMotion())
+      return;
     turn.angle += 90;
     // Random per-tile delays keep a sweep from turning and settling in lockstep.
     const turnDelay = Math.random() * TURN_STAGGER_MS;
@@ -337,7 +360,7 @@ function initGuestbookGrid() {
     turns.forEach((turn) => clearTimeout(turn.settle));
   });
 
-  const animate = (timestamp: number) => {
+  const wave = (timestamp: number) => {
     const time = timestamp * 0.001;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
@@ -352,7 +375,16 @@ function initGuestbookGrid() {
     }
   };
 
-  disposers.push(runWhileVisible(container, animate, WAVE_FRAME_MS));
+  const still = () => wave(STILL_MS);
+
+  rebuild();
+  disposers.push(
+    observeResize(container, () => {
+      rebuild();
+      if (prefersReducedMotion()) still();
+    }),
+  );
+  disposers.push(animate(container, wave, still, WAVE_FRAME_MS));
 }
 
 function initBlogGrid() {
@@ -378,7 +410,7 @@ function initBlogGrid() {
     return dist * 7;
   });
 
-  const animate = (timestamp: number) => {
+  const pulse = (timestamp: number) => {
     const time = timestamp * 0.0007 * 2.2;
     for (let i = 0; i < cells.length; i++) {
       cells[i].style.opacity = Math.max(
@@ -388,7 +420,7 @@ function initBlogGrid() {
     }
   };
 
-  disposers.push(runWhileVisible(container, animate));
+  disposers.push(animate(container, pulse, () => pulse(STILL_MS)));
 }
 
 function initWorksGrid() {
@@ -402,7 +434,7 @@ function initWorksGrid() {
   );
 
   const span = cols + rows;
-  const animate = (timestamp: number) => {
+  const sweep = (timestamp: number) => {
     const head = ((timestamp * 0.004) % (span + 8)) - 4;
     for (let i = 0; i < cells.length; i++) {
       const diagonal = (i % cols) + Math.floor(i / cols);
@@ -411,7 +443,8 @@ function initWorksGrid() {
     }
   };
 
-  disposers.push(runWhileVisible(container, animate));
+  const still = () => sweep((span / 2 + 4) / 0.004);
+  disposers.push(animate(container, sweep, still));
 }
 
 function teardown() {
@@ -427,7 +460,6 @@ export function initCardGrids(): void {
 
   document.addEventListener("astro:page-load", () => {
     teardown();
-    if (prefersReducedMotion()) return;
     initPlaygroundGrid();
     initGuestbookGrid();
     initBlogGrid();

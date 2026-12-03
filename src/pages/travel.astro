@@ -8,11 +8,12 @@ export const prerender = true;
 ---
 
 <BasicLayout
-  description="A 3d globe showing countries that you have visited so far"
+  description={`An interactive 3D globe of the countries ${SITE.author.fullName} has visited so far.`}
   page="travel"
-  title={`${SITE.author.fullName} - Visited Countries`}
+  title="Countries I've visited"
 >
   <BackLink href="/" class="absolute top-4 left-4" />
+  <h1 class="sr-only">Countries I've visited</h1>
 
   <Globe client:load enableHover={true} />
 </BasicLayout>

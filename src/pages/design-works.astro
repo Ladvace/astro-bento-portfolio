@@ -3,13 +3,93 @@ import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import BackLink from "../components/BackLink.astro";
 import { illustrationsAll } from "../lib/illustrations";
+import { pixelPlaceholder } from "../lib/placeholder";
 import { SITE } from "../site-config";
 
 export const prerender = true;
+
+const works = await Promise.all(
+  illustrationsAll.map(async (work) => ({
+    ...work,
+    placeholder: await pixelPlaceholder(work.src),
+  })),
+);
 ---
 
 <script>
-  function initLightbox() {
+  import { prefersReducedMotion } from "../lib/motion-gate";
+  import { wait } from "../lib/helpers";
+
+  const STEPS = [32, 64, 128];
+  const STEP_MS = 90;
+
+  async function ready(img: HTMLImageElement) {
+    if (!img.complete) {
+      await new Promise((resolve) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", resolve, { once: true });
+      });
+    }
+    await img.decode().catch(() => {});
+  }
+
+  async function pixelate(item: HTMLElement, img: HTMLImageElement) {
+    const { width, height } = item.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const canvas = document.createElement("canvas");
+    canvas.className = "reveal-canvas";
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    const ctx = canvas.getContext("2d")!;
+    ctx.imageSmoothingEnabled = false;
+
+    const small = document.createElement("canvas");
+    const sctx = small.getContext("2d")!;
+    sctx.imageSmoothingQuality = "high";
+    item.appendChild(canvas);
+
+    for (const cols of STEPS) {
+      small.width = cols;
+      small.height = Math.max(1, Math.round((cols * height) / width));
+      sctx.drawImage(img, 0, 0, small.width, small.height);
+      ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
+      await wait(STEP_MS);
+    }
+    return canvas;
+  }
+
+  async function reveal(item: HTMLElement) {
+    const img = item.querySelector<HTMLImageElement>(".reveal-image");
+    if (!img) return;
+    await ready(img);
+
+    const canPixelate = img.naturalWidth > 0 && !prefersReducedMotion();
+    const canvas = canPixelate
+      ? await pixelate(item, img).catch(() => null)
+      : null;
+
+    item.classList.add("is-revealed");
+    canvas?.remove();
+  }
+
+  function initReveal() {
+    const items = document.querySelectorAll<HTMLElement>(
+      ".masonry-item:not(.is-revealed)",
+    );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          observer.unobserve(entry.target);
+          reveal(entry.target as HTMLElement);
+        }
+      },
+      { threshold: 0.15 },
+    );
+    items.forEach((item) => observer.observe(item));
+  }
+
+  function initLightbox(signal: AbortSignal) {
     const overlay = document.getElementById("lightbox-overlay") as HTMLElement;
     const lightboxImg = document.getElementById(
       "lightbox-img",
@@ -32,9 +112,8 @@ export const prerender = true;
     }
 
     document.querySelectorAll<HTMLElement>(".masonry-item").forEach((item) => {
-      item.style.cursor = "zoom-in";
       item.addEventListener("click", () => {
-        const img = item.querySelector("img");
+        const img = item.querySelector<HTMLImageElement>(".reveal-image");
         if (img) open(img.src, img.alt);
       });
     });
@@ -43,19 +122,31 @@ export const prerender = true;
       if (e.target === overlay) close();
     });
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") close();
-    });
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape") close();
+      },
+      { signal },
+    );
 
     document.getElementById("lightbox-close")?.addEventListener("click", close);
   }
 
-  document.addEventListener("astro:page-load", initLightbox);
+  let pageListeners: AbortController | undefined;
+
+  document.addEventListener("astro:page-load", () => {
+    pageListeners?.abort();
+    if (!document.querySelector(".masonry")) return;
+    pageListeners = new AbortController();
+    initReveal();
+    initLightbox(pageListeners.signal);
+  });
 </script>
 
 <Layout
-  title={`${SITE.author.fullName} - Design works`}
-  description="A collection of some of my design works"
+  title="Design works"
+  description={`Illustration, branding and UI design work by ${SITE.author.fullName}.`}
   hideSoundToggle={true}
 >
   <div
@@ -88,14 +179,15 @@ export const prerender = true;
 
     <div class="masonry">
       {
-        illustrationsAll.map(({ src, alt }) => (
+        works.map(({ src, alt, placeholder }, i) => (
           <div class="masonry-item">
+            <img class="reveal-placeholder" src={placeholder} alt="" />
             <Image
               src={src}
               alt={alt}
-              class="w-full h-auto rounded-xl object-cover"
-              loading="eager"
-              decoding="auto"
+              class="reveal-image w-full h-auto object-cover"
+              loading={i < 6 ? "eager" : "lazy"}
+              decoding="async"
             />
           </div>
         ))
@@ -128,17 +220,44 @@ export const prerender = true;
     overflow: hidden;
     border-radius: 0.75rem;
     position: relative;
+    cursor: zoom-in;
   }
 
-  .masonry-item img {
+  .masonry-item :global(img),
+  .masonry-item :global(canvas) {
     display: block;
+  }
+  .reveal-placeholder,
+  .masonry-item :global(.reveal-canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+  .masonry-item :global(.reveal-image) {
+    position: relative;
+    z-index: 1;
+    opacity: 0;
     transition:
       transform 0.4s ease,
       filter 0.4s ease;
   }
+  .masonry-item.is-revealed :global(.reveal-image) {
+    opacity: 1;
+  }
+  .masonry-item.is-revealed .reveal-placeholder {
+    visibility: hidden;
+  }
 
-  .masonry-item:hover img {
+  .masonry-item:hover :global(.reveal-image) {
     transform: scale(1.03);
     filter: brightness(1.1);
+  }
+
+  @media (scripting: none) {
+    .masonry-item :global(.reveal-image) {
+      opacity: 1;
+    }
   }
 </style>

@@ -1,5 +1,4 @@
 ---
-import { Icon } from "astro-icon/components";
 import {
   ATLAS,
   ATLAS_BACKGROUND_SIZE,
@@ -29,18 +28,6 @@ const style = [
 >
 </div>
 
-<button
-  id="companion-toggle"
-  type="button"
-  aria-pressed="true"
-  aria-label="Toggle the walking avatar"
-  title="Toggle the walking avatar"
-  class="chrome--ns w-9 h-9 flex items-center justify-center rounded-lg bg-darkslate-500 border border-darkslate-400 hover:border-primary-500 transition-all duration-200 text-white shadow-lg"
->
-  <Icon name="pixel-walker" class="companion-icon-on w-4 h-4" />
-  <Icon name="pixel-walker-off" class="companion-icon-off w-4 h-4" />
-</button>
-
 <style>
   .avatar-companion {
     position: fixed;
@@ -56,28 +43,20 @@ const style = [
     transform-origin: 50% 100%;
   }
 
-  .companion-icon-off,
-  #companion-toggle[aria-pressed="false"] .companion-icon-on {
-    display: none;
-  }
-
-  #companion-toggle[aria-pressed="false"] .companion-icon-off {
-    display: inline;
-  }
-
   :global(html.companion-off) .avatar-companion {
     display: none;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .avatar-companion,
-    #companion-toggle {
+    :global(#companion-toggle) {
       display: none;
     }
   }
 </style>
 
 <script>
+  import { reducedMotionQuery } from "../lib/motion-gate";
   import {
     CLIPS,
     ONE_SHOT,
@@ -111,7 +90,7 @@ const style = [
   let frame = 0;
   let enabled = localStorage.getItem(STORAGE_KEY) !== "false";
 
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = reducedMotionQuery();
   const random = (min: number, max: number) =>
     min + Math.random() * (max - min);
   const isLoop = (name: ClipName) => !ONE_SHOT.includes(name);
