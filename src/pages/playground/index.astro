@@ -2,109 +2,9 @@
 import Layout from "../../layouts/Layout.astro";
 import BackLink from "../../components/BackLink.astro";
 import Card from "../../components/Card/index.astro";
-import { SITE } from "../../site-config";
+import { PLAYGROUND_PROJECTS } from "../../lib/playground";
 
-const projects = [
-  {
-    title: "Rive rifle animation",
-    description: "Interactive rifle animation made in rive.app",
-    slug: "/rifle-1",
-    tags: ["Rive"],
-    date: "2026-04-03",
-  },
-  {
-    title: "GSAP future svg Scroll experiment",
-    description:
-      "Scroll animation made with GSAP and some custom futuristic svg",
-    slug: "/future-scroll",
-    tags: ["GSAP", "SVG"],
-    date: "2026-04-03",
-  },
-  {
-    title: "Glowing stars text",
-    description: "Glowing stars text, inspired by the nextjs website",
-    slug: "/glowing-stars",
-    tags: ["SolidJS", "Canvas"],
-    date: "2026-04-03",
-  },
-  {
-    title: "Turbulence clip-path header",
-    description: "Header animation made clip-path and turbulence svg filter",
-    slug: "/turbulence-header",
-    tags: ["SVG", "CSS"],
-    date: "2026-04-03",
-  },
-  {
-    title: "Fancy card carousel",
-    description: "Fancy carousel with league of legends champions",
-    slug: "/carousel",
-    tags: ["SolidJS", "Motion"],
-    date: "2026-04-03",
-  },
-  {
-    title: "Sliding images loader",
-    description:
-      "Loader animation inspired by camillemormal.com, built with SolidJS and Motion One",
-    slug: "/sliding-images-loader",
-    tags: ["SolidJS", "Motion"],
-    date: "2026-04-03",
-  },
-  {
-    title: "Wireframe globe",
-    description:
-      "Rotating canvas wireframe sphere with latitude and longitude lines",
-    slug: "/wireframe-globe",
-    tags: ["Canvas", "SolidJS"],
-    date: "2026-04-03",
-  },
-  {
-    title: "Morph & pixel wipe",
-    description: "SVG morph wipes or a staggered pixel-grid cover/reveal",
-    slug: "/morph-wipe",
-    tags: ["GSAP", "SVG"],
-    date: "2026-04-16",
-  },
-  {
-    title: "Fanned cards",
-    description:
-      "Three fanned cards with the middle one zooming in and settling on load",
-    slug: "/fanned-cards",
-    tags: ["SolidJS", "Motion"],
-    date: "2026-08-01",
-  },
-  {
-    title: "Nine-slice frame",
-    description:
-      "The fanned-card frame as a resizable container — corners stay exact at any size",
-    slug: "/nine-slice",
-    tags: ["SVG", "CSS"],
-    date: "2026-08-04",
-  },
-  {
-    title: "Avatar turntable",
-    description:
-      "My 3D avatar rendered in Blender as 24 frames, looped as a stepped CSS spritesheet",
-    slug: "/avatar-turntable",
-    tags: ["Blender", "CSS"],
-    date: "2026-08-08",
-  },
-  {
-    title: "Avatar scroll",
-    description:
-      "The Blender avatar as a Three.js glass shader, walked from the right edge to centre",
-    slug: "/avatar-scroll",
-    tags: ["Blender", "Three.js"],
-    date: "2026-08-09",
-  },
-  {
-    title: "Dither lab",
-    description:
-      "Live palette and Bayer tuning for the dithered avatar, sharing the batch script's dither code",
-    slug: "/dither-lab",
-    tags: ["Canvas", "Tweakpane"],
-    date: "2026-08-08",
-  },
-];
+const projects = PLAYGROUND_PROJECTS;
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", {
@@ -116,7 +16,7 @@ export const prerender = true;
 ---
 
 <Layout
-  title={`${SITE.author.fullName} - Playground`}
+  title="Playground"
   description="A collection of experiments and creative explorations with different technologies."
 >
   <main
@@ -128,13 +28,13 @@ export const prerender = true;
       {
         projects.map((project, i) => (
           <Card
-            href={`/playground${project.slug}`}
+            href={`/playground${project.slug}/`}
             height="h-auto"
             colSpan="col-span-2 md:col-span-1"
             arrowCorner={true}
           >
             <div class="flex flex-col gap-3 h-full">
-              <span class="text-3xs font-medium tabular-nums text-darkslate-400 tracking-widest">
+              <span class="text-2xs font-medium tabular-nums text-darkslate-300 tracking-widest">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div>
@@ -147,11 +47,11 @@ export const prerender = true;
               </div>
               <div class="flex flex-wrap items-center gap-1.5 mt-auto pt-1">
                 {project.tags.map((tag) => (
-                  <span class="text-3xs font-medium px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-300">
+                  <span class="text-2xs font-medium px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-300">
                     {tag}
                   </span>
                 ))}
-                <span class="ml-auto text-3xs font-medium tabular-nums text-darkslate-400 tracking-widest">
+                <span class="ml-auto text-2xs font-medium tabular-nums text-darkslate-300 tracking-widest">
                   {formatDate(project.date)}
                 </span>
               </div>

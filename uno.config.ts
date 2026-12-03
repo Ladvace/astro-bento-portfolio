@@ -8,6 +8,10 @@ export default defineConfig({
     ],
   },
   shortcuts: {
+    "tool-btn":
+      "w-9 h-9 flex items-center justify-center rounded-lg bg-darkslate-500 border border-darkslate-400 hover:border-primary-500 transition-all duration-200 text-white shadow-lg",
+    "hit-area": "relative after:content-[''] after:absolute after:-inset-1.5",
+    "hit-area-y": "relative after:content-[''] after:absolute after:-inset-x-1 after:-inset-y-0.5",
     /* Shared chrome for Button and BackLink: outline, lift and press. */
     "btn-chrome":
       "border border-primary-500 bg-darkslate-900 text-darkslate-50 shadow-custom shadow-primary-500 hover:text-primary-500 active:shadow-none active:translate-x-[3px] active:translate-y-[3px] transition-colors duration-100 ease-in-out",
@@ -28,7 +32,7 @@ export default defineConfig({
       "custom-hover": `1px 1px 0`,
     },
     fontFamily: {
-      sans: "var(--font-satoshi)",
+      sans: "var(--font-site)",
     },
     fontSize: {
       "2xs": ["0.6875rem", "1rem"],

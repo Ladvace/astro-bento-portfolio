@@ -1,14 +1,10 @@
 ---
 import PlaygroundShell from "../../components/PlaygroundShell.astro";
 import CarouselComponent from "../../components/playground/carousel";
-import { SITE } from "../../site-config";
 
 export const prerender = true;
 ---
 
-<PlaygroundShell
-  title={`${SITE.author.fullName} - Playground - Fancy league of legends carousel`}
-  description="Fancy carousel with league of legends champions"
->
+<PlaygroundShell>
   <CarouselComponent client:load />
 </PlaygroundShell>

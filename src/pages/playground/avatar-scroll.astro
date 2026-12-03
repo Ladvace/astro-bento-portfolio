@@ -1,13 +1,10 @@
 ---
 import PlaygroundShell from "../../components/PlaygroundShell.astro";
-import { SITE } from "../../site-config";
 
 export const prerender = true;
 ---
 
 <PlaygroundShell
-  title={`${SITE.author.fullName} - Playground - Avatar scroll`}
-  description="The Blender avatar as a glass shader, walked from the right edge to centre by wheel"
   floatingBack
 >
   <div class="scroll-stage" id="scroll-stage">
@@ -99,6 +96,8 @@ export const prerender = true;
     Color,
     DirectionalLight,
     Group,
+    type Material,
+    Mesh,
     MeshPhysicalMaterial,
     PerspectiveCamera,
     PMREMGenerator,
@@ -112,6 +111,9 @@ export const prerender = true;
   import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
   const FOV = 35;
+
+  const disposeMaterial = (material: Material | Material[]) =>
+    [material].flat().forEach((entry) => entry.dispose());
   /** 1 = model centre sits on a viewport edge, so half of it is visible. */
   const EDGE_BIAS = 0.92;
   const FILL = 1.42;
@@ -159,9 +161,7 @@ export const prerender = true;
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     // Transmission re-renders into a buffer; half res is the dominant saving.
-    if ("transmissionResolutionScale" in renderer) {
-      (renderer as any).transmissionResolutionScale = 0.5;
-    }
+    renderer.transmissionResolutionScale = 0.5;
     host.appendChild(renderer.domElement);
 
     const scene = new Scene();
@@ -173,9 +173,10 @@ export const prerender = true;
     const envRT = pmrem.fromScene(room, 0.04);
     scene.environment = envRT.texture;
     // PMREM has baked it into a texture; the source meshes are dead weight.
-    room.traverse((node: any) => {
-      node.geometry?.dispose?.();
-      node.material?.dispose?.();
+    room.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      node.geometry.dispose();
+      disposeMaterial(node.material);
     });
 
     scene.add(new AmbientLight(0xffffff, 0.5));
@@ -219,9 +220,9 @@ export const prerender = true;
       specularIntensity: 1,
     });
 
-    const originals: any[] = [];
-    model.traverse((node: any) => {
-      if (!node.isMesh) return;
+    const originals: (Material | Material[])[] = [];
+    model.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
       originals.push(node.material);
       node.material = glass;
     });
@@ -345,10 +346,10 @@ export const prerender = true;
       host.removeEventListener("pointerup", onUp);
       host.removeEventListener("pointercancel", onUp);
       removeEventListener("keydown", onKey);
-      model?.traverse((node: any) => node.geometry?.dispose?.());
-      originals.forEach((m) =>
-        Array.isArray(m) ? m.forEach((x) => x.dispose?.()) : m?.dispose?.(),
-      );
+      model?.traverse((node) => {
+        if (node instanceof Mesh) node.geometry.dispose();
+      });
+      originals.forEach(disposeMaterial);
       glass.dispose();
       envRT.texture.dispose();
       pmrem.dispose();

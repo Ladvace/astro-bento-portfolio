@@ -2,16 +2,17 @@
 import PlaygroundShell from "../../components/PlaygroundShell.astro";
 import Rifle1Component from "../../components/playground/rifle-1";
 import rifleRivUrl from "../../riveAnimations/rifle.riv?url";
-import { SITE } from "../../site-config";
 
 export const prerender = true;
 ---
 
-<link rel="preload" href={rifleRivUrl} as="fetch" crossorigin="anonymous" />
-
-<PlaygroundShell
-  title={`${SITE.author.fullName} - Playground - Rifle animation`}
-  description="A rifle animation made with rive.app"
->
+<PlaygroundShell>
+  <link
+    slot="head"
+    rel="preload"
+    href={rifleRivUrl}
+    as="fetch"
+    crossorigin="anonymous"
+  />
   <Rifle1Component client:load rivUrl={rifleRivUrl} />
 </PlaygroundShell>

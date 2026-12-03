@@ -1,25 +1,24 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import BackLink from "./BackLink.astro";
+import { findPlaygroundProject } from "../lib/playground";
 
 interface Props {
-  title: string;
-  description: string;
   scrollable?: boolean;
   floatingBack?: boolean;
 }
 
-const {
-  title,
-  description,
-  scrollable = false,
-  floatingBack = false,
-} = Astro.props;
+const { scrollable = false, floatingBack = false } = Astro.props;
+const project = findPlaygroundProject(Astro.url.pathname);
 
 const heightClass = scrollable ? "min-h-screen" : "h-screen";
 ---
 
-<Layout title={title} description={description}>
+<Layout
+  title={`${project.title} - Playground`}
+  description={project.description}
+>
+  <slot name="head" slot="head" />
   <div
     class:list={[
       "relative flex flex-col w-full p-4 overscroll-none",

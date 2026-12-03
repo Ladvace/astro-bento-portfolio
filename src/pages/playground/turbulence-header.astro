@@ -1,14 +1,10 @@
 ---
 import PlaygroundShell from "../../components/PlaygroundShell.astro";
 import TurbulenceHeaderComponent from "../../components/playground/turbulenceHeader";
-import { SITE } from "../../site-config";
 
 export const prerender = true;
 ---
 
-<PlaygroundShell
-  title={`${SITE.author.fullName} - Playground - Turbolence header tabs animation`}
-  description="Turbolence header tabs animation"
->
+<PlaygroundShell>
   <TurbulenceHeaderComponent client:load />
 </PlaygroundShell>

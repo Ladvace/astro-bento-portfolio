@@ -1,15 +1,17 @@
 ---
+import { findPlaygroundProject } from "../../lib/playground";
 import Layout from "../../layouts/Layout.astro";
 import BackLink from "../../components/BackLink.astro";
 import WireframeGlobePlayground from "../../components/playground/wireframeGlobePlayground";
-import { SITE } from "../../site-config";
 
 export const prerender = true;
+
+const project = findPlaygroundProject(Astro.url.pathname);
 ---
 
 <Layout
-  title={`${SITE.author.fullName} - Playground - Wireframe globe`}
-  description="Canvas wireframe globe with latitude and longitude lines."
+  title={`${project.title} - Playground`}
+  description={project.description}
 >
   <div class="flex flex-col px-4 pb-8 w-full min-h-screen">
     <header class="sticky top-0 inset-x-0 z-60 p-4">

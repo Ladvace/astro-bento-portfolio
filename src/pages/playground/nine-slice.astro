@@ -2,17 +2,13 @@
 import PlaygroundShell from "../../components/PlaygroundShell.astro";
 import NineSliceFrame from "../../components/NineSliceFrame.astro";
 import { nineSliceDataUri } from "../../lib/nine-slice";
-import { SITE } from "../../site-config";
 
 const naiveImage = nineSliceDataUri();
 
 export const prerender = true;
 ---
 
-<PlaygroundShell
-  title={`${SITE.author.fullName} - Playground - Nine-slice frame`}
-  description="The fanned-card frame rebuilt as a resizable nine-slice container"
->
+<PlaygroundShell>
   <div class="ns-stage" id="ns-stage">
     <figure class="ns-figure">
       <figcaption class="ns-label">Nine-slice</figcaption>

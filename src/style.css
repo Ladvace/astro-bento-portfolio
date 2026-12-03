@@ -270,7 +270,8 @@
 .style-neon h3,
 .style-neon h4,
 .style-neon h5,
-.style-neon h6 {
+.style-neon h6,
+.style-neon .intro-eyebrow {
   color: var(--primary-400) !important;
   text-shadow: 0 0 12px color-mix(in srgb, var(--primary-500) 60%, transparent);
 }
@@ -373,7 +374,7 @@ body {
 
 body::before {
   --line-color: theme("colors.darkslate.400");
-  --line-size: 80px;
+  --line-size: 64px;
   content: "";
   height: 100vh;
   width: 101vw;
@@ -389,6 +390,15 @@ body::before {
   z-index: -1;
   -webkit-mask: linear-gradient(-360deg, transparent 40%, white);
   mask: linear-gradient(-360deg, transparent 40%, white);
+}
+
+@media (min-width: 1024px) {
+  body:has(.bento-grid)::before {
+    --line-size: calc((min(100vw, 72rem) - 2.5rem) / 16);
+    background-position:
+      calc(50.5vw - 0.5px) center,
+      center;
+  }
 }
 
 .switchboard {
@@ -535,11 +545,6 @@ body.ns-js-shape .card--ns::before {
   stroke: var(--ns-rail, var(--darkslate-400));
   stroke-width: 2;
   transition: stroke 150ms ease-out;
-}
-
-.cards-custom #formatToggle {
-  top: var(--ns-pad-y, var(--ns-pad));
-  right: var(--ns-pad-x, var(--ns-pad));
 }
 
 @media (min-width: 1024px) {

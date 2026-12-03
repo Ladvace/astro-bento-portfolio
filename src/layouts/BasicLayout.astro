@@ -2,18 +2,37 @@
 import "../style.css";
 import { ClientRouter } from "astro:transitions";
 import { Icon } from "astro-icon/components";
-import { Font } from "astro:assets";
 import { SITE } from "../site-config";
+import { ogImagePath } from "../lib/og";
+import { PROFILES } from "../lib/profiles";
+import { normalizePathname } from "../lib/nav-path";
+import { IS_DEMO } from "../lib/data-source.mjs";
 import AvatarCompanion from "../components/AvatarCompanion.astro";
 import GridTransition from "../components/GridTransition.astro";
 import StylePanel from "../components/StylePanel.astro";
+import ChristmasLights from "../components/ChristmasLights.astro";
+import Snowfall from "../components/Snowfall.astro";
+import departureMonoUrl from "../assets/fonts/DepartureMono-Regular.woff2?url";
 import { BUTTON_FRAME, cssVars } from "../lib/nine-slice";
 import { SHEET_BY_THEME } from "../lib/avatar-sprite.mjs";
 
 const buttonFrameVars = `:root{${cssVars(BUTTON_FRAME)}}`;
 
-const showsAvatar = Astro.url.pathname.replace(/\/+$/, "") === "";
-const onEvolution = Astro.url.pathname.replace(/\/+$/, "") === "/evolution";
+const path = normalizePathname(Astro.url.pathname);
+const showsAvatar = path === "/" || path === "/404";
+const onEvolution = path === "/evolution";
+
+const departureMonoFace = `
+  @font-face {
+    font-family: "Departure Mono";
+    src: url("${departureMonoUrl}") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+    size-adjust: 87%;
+  }
+  :root { --font-site: "Departure Mono", ui-monospace, monospace; }
+`;
 
 const headBootstrap = `
   try {
@@ -43,10 +62,10 @@ const headBootstrap = `
 `;
 
 interface Props {
-  title: string;
+  title?: string;
   description: string;
   page?: "travel" | "blog" | "work";
-  pubDate?: string;
+  pubDate?: Date | string;
   hideSoundToggle?: boolean;
   hideCompanion?: boolean;
   noindex?: boolean;
@@ -61,82 +80,88 @@ const {
   hideCompanion,
   noindex,
 } = Astro.props;
-const image = `${Astro.url.origin}/og-image.png`;
+const documentTitle = title
+  ? `${title} | ${SITE.author.fullName}`
+  : `${SITE.author.fullName} - ${SITE.author.jobTitle}`;
+const siteUrl = new URL(Astro.site ?? Astro.url.origin);
+const canonical = new URL(path === "/" ? path : `${path}/`, siteUrl).href;
+const image = new URL(ogImagePath(path), siteUrl).href;
+const publishedTime = pubDate ? new Date(pubDate).toISOString() : undefined;
 
-const schema =
-  page !== "blog"
-    ? {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        name: SITE.author.fullName,
-        url: Astro.url.origin,
-        sameAs: [
-          SITE.links.linkedin,
-          SITE.links.github,
-          SITE.links.dribbble,
-          SITE.links.behance,
-        ],
-        image: `${Astro.url.origin}/og-image.png`,
-        jobTitle: SITE.author.jobTitle,
-        knowsAbout: [
-          "JavaScript",
-          "React",
-          "Astro",
-          "Solid.js",
-          "Svelte",
-          "Node.js",
-          "User Experience",
-          "Web Development",
-        ],
-        worksFor: {
-          "@type": "Organization",
-          name: "Self-Employed",
-          address: {
-            "@type": "PostalAddress",
-            addressLocality: SITE.location.countryName,
-            addressCountry: SITE.location.countryCode,
-          },
-        },
-        nationality: {
-          "@type": "Country",
-          name: SITE.location.countryName,
-        },
-      }
-    : {
-        "@context": "https://schema.org",
-        "@type": "BlogPosting",
-        mainEntityOfPage: {
-          "@type": "WebPage",
-          "@id": Astro.url.href,
-        },
-        headline: title || title,
-        description: description || title,
-        image: `${Astro.url.origin}/og-image.png`,
-        author: {
-          "@type": "Person",
-          name: SITE.author.shortName,
-          url: Astro.url.origin,
-          sameAs: [SITE.links.linkedin, SITE.links.github],
-        },
-        publisher: {
-          "@type": "Organization",
-          name: SITE.author.shortName,
-          logo: {
-            "@type": "ImageObject",
-            url: `${Astro.url.origin}/og-image.png`,
-          },
-        },
-        datePublished: pubDate || new Date().toISOString(),
-        dateModified: pubDate || new Date().toISOString(),
-      };
+const personId = new URL("#person", siteUrl).href;
+const websiteId = new URL("#website", siteUrl).href;
+
+const person = {
+  "@type": "Person",
+  "@id": personId,
+  name: SITE.author.fullName,
+  url: siteUrl.href,
+  image: new URL("/web-app-manifest-512x512.png", siteUrl).href,
+  jobTitle: SITE.author.jobTitle,
+  email: `mailto:${SITE.links.email}`,
+  address: {
+    "@type": "PostalAddress",
+    addressCountry: SITE.location.countryCode,
+  },
+  sameAs: PROFILES.map((profile) => profile.href),
+  knowsAbout: [
+    "JavaScript",
+    "TypeScript",
+    "React",
+    "Astro",
+    "Solid.js",
+    "Svelte",
+    "Node.js",
+    "Web animation",
+    "User experience",
+    "Web development",
+  ],
+};
+
+const website = {
+  "@type": "WebSite",
+  "@id": websiteId,
+  url: siteUrl.href,
+  name: SITE.author.fullName,
+  inLanguage: "en",
+  publisher: { "@id": personId },
+};
+
+const blogPosting = page === "blog" && {
+  "@type": "BlogPosting",
+  "@id": `${canonical}#article`,
+  mainEntityOfPage: canonical,
+  headline: title,
+  description,
+  image,
+  inLanguage: "en",
+  isPartOf: { "@id": websiteId },
+  author: { "@id": personId },
+  publisher: { "@id": personId },
+  ...(publishedTime && {
+    datePublished: publishedTime,
+    dateModified: publishedTime,
+  }),
+};
+
+const schema = {
+  "@context": "https://schema.org",
+  "@graph": [person, website, ...(blogPosting ? [blogPosting] : [])],
+};
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <Font cssVariable="--font-cabinet-grotesk" preload />
-    <Font cssVariable="--font-satoshi" preload />
+    <link
+      rel="preload"
+      href={departureMonoUrl}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <style is:inline set:html={departureMonoFace}></style>
     <script is:inline set:html={headBootstrap} />
     <ClientRouter />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
@@ -144,112 +169,150 @@ const schema =
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="shortcut icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-title" content="Gianmarco Cavallo" />
+    <meta name="apple-mobile-web-app-title" content={SITE.author.fullName} />
     <link rel="manifest" href="/site.webmanifest" />
     <meta content={Astro.generator} name="generator" />
-    <title>{title}</title>
+    <title>{documentTitle}</title>
     <meta content={description} name="description" />
     <meta
-      content={noindex || process.env.DEMO === "true"
-        ? "noindex, nofollow"
-        : "index, follow"}
+      content={noindex || IS_DEMO ? "noindex, nofollow" : "index, follow"}
       name="robots"
     />
     <meta name="theme-color" content="#171717" />
     <meta name="author" content={SITE.author.fullName} />
-    <meta
-      name="keywords"
-      content={`full stack developer, web developer, React, Astro, Solid.js, Svelte, freelance developer, ${SITE.location.countryName}, UX, animations, micro-interactions`}
+    <link href={canonical} rel="canonical" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${SITE.author.fullName} - Blog`}
+      href={new URL("/rss.xml", siteUrl).href}
     />
     <meta
       content={page === "blog" ? "article" : "website"}
       property="og:type"
     />
-    <meta content={title} property="og:title" />
+    <meta content={documentTitle} property="og:title" />
     <meta content={description} property="og:description" />
-    <meta content={Astro.url.origin} property="og:url" />
+    <meta content={canonical} property="og:url" />
     <meta property="og:site_name" content={SITE.author.fullName} />
     <meta property="og:locale" content="en_US" />
-    <meta
-      content={image || `${Astro.url.origin}/og-image.png`}
-      property="og:image"
-    />
-    <meta property="og:image:alt" content={description} />
+    <meta content={image} property="og:image" />
+    <meta property="og:image:alt" content={documentTitle} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    {
+      publishedTime && (
+        <meta property="article:published_time" content={publishedTime} />
+      )
+    }
     <meta content="summary_large_image" name="twitter:card" />
-    <meta content={title} name="twitter:title" />
-    <meta content={description} name="twitter:description" />
-    <meta name="twitter:creator" content={`@${SITE.author.twitterHandle}`} />
-    <meta
-      content={image || `${Astro.url.origin}/og-image.png`}
-      name="twitter:image"
-    />
-
-    <link href={Astro.url.href} rel="canonical" />
     <script
       is:inline
-      set:html={JSON.stringify(schema)}
+      set:html={JSON.stringify(schema).replaceAll("<", "\\u003c")}
       type="application/ld+json"
     />
-    <script
-      defer
-      is:inline
-      src="https://cloud.umami.is/script.js"
-      data-website-id={import.meta.env.UMAMI_WEBSITE_ID}
-      data-domains={SITE.site.domain}></script>
-    <script
-      src="https://analytics.ahrefs.com/analytics.js"
-      data-key={import.meta.env.AHREFS_ANALYTICS_KEY}
-      async></script>
+    {
+      import.meta.env.UMAMI_WEBSITE_ID && (
+        <script
+          defer
+          is:inline
+          src="https://cloud.umami.is/script.js"
+          data-website-id={import.meta.env.UMAMI_WEBSITE_ID}
+          data-domains={SITE.site.domain}
+        />
+      )
+    }
 
     <style is:inline set:html={buttonFrameVars}></style>
+    <slot name="head" />
   </head>
   <body class="bg-darkslate-700 flex flex-col justify-center items-center">
     <script is:inline>
       try {
-        var b = document.body;
-        var t = localStorage.getItem("theme");
-        if (t && t !== "default") b.classList.add(t);
+        const savedTheme = localStorage.getItem("theme");
+        if (savedTheme && savedTheme !== "default")
+          document.body.classList.add(savedTheme);
         if ((localStorage.getItem("cardBorder") ?? "custom") !== "custom") {
-          var s = localStorage.getItem("portfolioStyle");
-          if (s && s !== "default") b.classList.add(s);
+          const savedStyle = localStorage.getItem("portfolioStyle");
+          if (savedStyle && savedStyle !== "default")
+            document.body.classList.add(savedStyle);
         }
       } catch {}
     </script>
+    <Snowfall />
+    <ChristmasLights />
     <GridTransition />
     <slot />
     {
       (!hideSoundToggle || !hideCompanion) && (
-        <div class="fixed bottom-4 right-4 md:bottom-6 z-50 flex flex-col items-center gap-2">
-          {!onEvolution && (
-            <a
-              href="/evolution"
-              aria-label="See how this site evolved"
-              title="See how this site evolved"
-              class="chrome--ns w-9 h-9 flex items-center justify-center rounded-lg bg-darkslate-500 border border-darkslate-400 hover:border-primary-500 transition-all duration-200 text-white shadow-lg"
-            >
-              <Icon name="pixel-history" class="w-4 h-4" />
-            </a>
-          )}
-          {!hideSoundToggle && <StylePanel />}
+        <div
+          id="site-tools"
+          class="fixed bottom-4 right-4 md:bottom-6 z-50 flex flex-col items-center gap-2"
+        >
           {!hideCompanion && <AvatarCompanion />}
-          {!hideSoundToggle && (
-            <button
-              id="sound-toggle"
-              aria-label="Toggle sound"
-              title="Toggle sound"
-              class="chrome--ns w-9 h-9 flex items-center justify-center rounded-lg bg-darkslate-500 border border-darkslate-400 hover:border-primary-500 transition-all duration-200 text-white shadow-lg"
-            >
-              <Icon id="sound-icon-on" name="pixel-sound-on" class="w-4 h-4" />
-              <Icon
-                id="sound-icon-off"
-                name="pixel-sound-off"
-                class="w-4 h-4 hidden"
-              />
-            </button>
-          )}
+          <div
+            id="site-tools-items"
+            class="site-tools-items flex flex-col items-center gap-2"
+          >
+            {!onEvolution && (
+              <a
+                href="/evolution/"
+                aria-label="See how this site evolved"
+                title="See how this site evolved"
+                class="chrome--ns tool-btn"
+              >
+                <Icon name="pixel-history" class="w-4 h-4" />
+              </a>
+            )}
+            {!hideSoundToggle && <StylePanel />}
+            {!hideCompanion && (
+              <button
+                id="companion-toggle"
+                type="button"
+                aria-pressed="true"
+                aria-label="Toggle the walking avatar"
+                title="Toggle the walking avatar"
+                class="chrome--ns tool-btn"
+              >
+                <Icon name="pixel-walker" class="companion-icon-on w-4 h-4" />
+                <Icon
+                  name="pixel-walker-off"
+                  class="companion-icon-off w-4 h-4"
+                />
+              </button>
+            )}
+            {!hideSoundToggle && (
+              <button
+                id="sound-toggle"
+                aria-label="Toggle sound"
+                title="Toggle sound"
+                class="chrome--ns tool-btn"
+              >
+                <Icon
+                  id="sound-icon-on"
+                  name="pixel-sound-on"
+                  class="w-4 h-4"
+                />
+                <Icon
+                  id="sound-icon-off"
+                  name="pixel-sound-off"
+                  class="w-4 h-4 hidden"
+                />
+              </button>
+            )}
+          </div>
+          <button
+            id="site-tools-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="site-tools-items"
+            aria-label="Site options"
+            title="Site options"
+            class="xl:hidden chrome--ns tool-btn"
+          >
+            <Icon name="pixel-plus" class="site-tools-icon w-4 h-4" />
+          </button>
         </div>
       )
     }
@@ -310,19 +373,13 @@ const schema =
       "   |    |    |     |    |    |     |\n" +
       "---+----+----+-----+----+----+-----+---\n" +
       " ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n" +
-      "   ~    ~    ~     ~    ~    ~     ~\n",
+      "   ~    ~    ~     ~    ~    ~     ~\n" +
+      "%cMate, what are you looking for here? 😄\n" +
+      "%cJust send me a message, I'd love to connect.\n\n" +
+      `%c💼  ${SITE.links.linkedin.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}\n📧  ${SITE.links.email}`,
     "color:var(--primary-500);font-family:monospace;font-size:11px;line-height:1.5;",
-  );
-  console.log(
-    "%cMate, what are you looking for here? 😄",
     "color:var(--primary-400);font-size:15px;font-weight:bold;",
-  );
-  console.log(
-    "%cJust send me a message, I'd love to connect.\n",
     "color:var(--darkslate-200);font-size:12px;",
-  );
-  console.log(
-    `%c💼  ${SITE.links.linkedin.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}\n📧  ${SITE.links.email}`,
     "color:var(--primary-300);font-size:12px;line-height:2;",
   );
 </script>
@@ -349,22 +406,63 @@ const schema =
 </script>
 
 <style is:global>
-  body {
-    margin: 0;
-    font-family: var(--font-satoshi);
-    -webkit-font-smoothing: antialiased;
+  .companion-icon-off,
+  #companion-toggle[aria-pressed="false"] .companion-icon-on {
+    display: none;
+  }
+  #companion-toggle[aria-pressed="false"] .companion-icon-off {
+    display: inline;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-family: var(--font-cabinet-grotesk);
+  @media (max-width: 1279.98px) {
+    #site-tools:not(.is-open) .site-tools-items {
+      display: none;
+    }
   }
-  p {
-    font-family: var(--font-satoshi);
+  @media (max-width: 1023.98px) {
+    body:has(#site-tools) {
+      padding-bottom: 4rem;
+    }
+  }
+  .site-tools-icon {
+    transition: transform 150ms ease-out;
+  }
+  #site-tools.is-open .site-tools-icon {
+    transform: rotate(45deg);
+  }
+  body,
+  p:not([class*="leading-"]) {
+    line-height: 1.35;
+  }
+  .fit-box {
+    container-type: inline-size;
+  }
+  :root .fit-line {
+    letter-spacing: -0.06em;
+    font-size: clamp(
+      var(--fit-min),
+      calc((100cqi - var(--fit-reserve, 0px)) / var(--fit-ratio)),
+      var(--fit-max)
+    );
+    white-space: normal;
+    text-wrap: balance;
+  }
+  @media (min-width: 1024px) and ((max-width: 1199.98px) or (max-height: 779.98px)) {
+    p.intro-copy {
+      font-size: 0.9375rem;
+      letter-spacing: -0.03em;
+      line-height: 1.3;
+    }
+    :root .stack-tag {
+      letter-spacing: -0.06em;
+      padding-inline: 0.375rem;
+    }
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-site);
+    -webkit-font-smoothing: antialiased;
   }
 
   b {
@@ -379,3 +477,27 @@ const schema =
     }
   }
 </style>
+
+<script>
+  function setToolsOpen(open: boolean) {
+    document.getElementById("site-tools")?.classList.toggle("is-open", open);
+    document
+      .getElementById("site-tools-toggle")
+      ?.setAttribute("aria-expanded", String(open));
+  }
+
+  document.addEventListener("click", (event) => {
+    const tools = document.getElementById("site-tools");
+    const target = event.target as Element | null;
+    if (!tools || !target) return;
+    if (target.closest("#site-tools-toggle")) {
+      setToolsOpen(!tools.classList.contains("is-open"));
+    } else if (!tools.contains(target)) {
+      setToolsOpen(false);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setToolsOpen(false);
+  });
+</script>

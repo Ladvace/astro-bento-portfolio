@@ -2,7 +2,6 @@
 import PlaygroundShell from "../../components/PlaygroundShell.astro";
 import { readPalettes } from "../../lib/avatar-palettes.mjs";
 import { SPRITE, UNDITHERED_SHEET } from "../../lib/avatar-sprite.mjs";
-import { SITE } from "../../site-config";
 
 const palettes = readPalettes("src/style.css");
 
@@ -10,8 +9,6 @@ export const prerender = true;
 ---
 
 <PlaygroundShell
-  title={`${SITE.author.fullName} - Playground - Dither lab`}
-  description="Interactive tuning for the dithered avatar turntable spritesheet"
   scrollable={true}
 >
   <div class="dl">

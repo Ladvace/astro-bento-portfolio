@@ -1,0 +1,55 @@
+---
+import BasicLayout from "../layouts/BasicLayout.astro";
+import AvatarSprite from "../components/AvatarSprite.astro";
+import BackLink from "../components/BackLink.astro";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+---
+
+<BasicLayout
+  title="Page not found"
+  description="This page doesn't exist or has moved."
+  hideCompanion
+  noindex
+>
+  <main
+    class="min-h-dvh w-full flex flex-col items-center justify-center gap-8 px-6 py-16 text-center text-white"
+  >
+    <AvatarSprite
+      themed
+      levitate
+      height="clamp(160px, 28vh, 240px)"
+      label={`${SITE.author.firstName}'s avatar, floating and lost`}
+      class="select-none"
+    />
+
+    <div class="flex flex-col items-center gap-4">
+      <h1
+        class="m-0 text-primary-500 leading-none text-[clamp(5rem,18vw,9rem)] tracking-tight"
+      >
+        404
+      </h1>
+      <p class="m-0 text-xl">This page wandered off.</p>
+      <p class="m-0 text-sm text-darkslate-300 max-w-full break-all">
+        <span class="text-primary-500" aria-hidden="true">$</span>{" cd "}<span
+          id="missing-path">this-page</span
+        >
+        <br />
+        no such file or directory
+      </p>
+    </div>
+
+    <div class="flex flex-wrap justify-center gap-4">
+      <BackLink href="/" label="Back home" />
+      <BackLink href="/playground/" label="Playground" />
+    </div>
+  </main>
+</BasicLayout>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const missingPath = document.getElementById("missing-path");
+    if (missingPath) missingPath.textContent = window.location.pathname;
+  });
+</script>

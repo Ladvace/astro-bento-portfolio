@@ -1,7 +1,6 @@
 ---
 import AvatarSprite from "../../components/AvatarSprite.astro";
 import PlaygroundShell from "../../components/PlaygroundShell.astro";
-import { SITE } from "../../site-config";
 import { SPRITE, UNDITHERED_SHEET } from "../../lib/avatar-sprite.mjs";
 
 const { COLS, ROWS, FRAMES, CELL_W, CELL_H } = SPRITE;
@@ -9,10 +8,7 @@ const { COLS, ROWS, FRAMES, CELL_W, CELL_H } = SPRITE;
 export const prerender = true;
 ---
 
-<PlaygroundShell
-  title={`${SITE.author.fullName} - Playground - Avatar turntable`}
-  description="A 24-frame Blender render of my avatar, animated as a CSS spritesheet"
->
+<PlaygroundShell>
   <div class="tt-stage checkerboard" id="tt-stage">
     <div class="tt-viewport">
       <AvatarSprite

@@ -2,7 +2,7 @@
 import BasicLayout from "./BasicLayout.astro";
 
 interface Props {
-  title: string;
+  title?: string;
   description: string;
   hideSoundToggle?: boolean;
   noindex?: boolean;
@@ -17,5 +17,6 @@ const { title, description, hideSoundToggle, noindex } = Astro.props;
   hideSoundToggle={hideSoundToggle}
   noindex={noindex}
 >
+  <slot name="head" slot="head" />
   <slot />
 </BasicLayout>
