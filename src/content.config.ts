@@ -3,11 +3,15 @@ import { z } from "astro/zod";
 import { glob } from "astro/loaders";
 import { rssSchema } from "@astrojs/rss";
 
-const dataDir = process.env.DEMO === "true" ? "./src/data/demo" : "./src/data";
+import { DATA_DIR as dataDir } from "./lib/data-source.mjs";
 
 const blog = defineCollection({
   loader: glob({ pattern: "**/[^_]*.md", base: `${dataDir}/blog` }),
-  schema: rssSchema,
+  schema: rssSchema.extend({
+    title: z.string(),
+    description: z.string(),
+    pubDate: z.coerce.date(),
+  }),
 });
 
 const works = defineCollection({

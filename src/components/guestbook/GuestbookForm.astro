@@ -2,7 +2,10 @@
 import { Icon } from "astro-icon/components";
 import Button from "../Button.astro";
 import Card from "../Card/index.astro";
-import { GUESTBOOK_INPUT_CLASS as inputClasses } from "../../lib/guestbook";
+import {
+  GUESTBOOK_INPUT_CLASS as inputClasses,
+  HONEYPOT_FIELD,
+} from "../../lib/guestbook";
 
 interface Props {
   class?: string;
@@ -59,6 +62,21 @@ const { class: className } = Astro.props;
           placeholder="Say something..."></textarea>
       </label>
 
+      <div
+        aria-hidden="true"
+        class="absolute -left-[9999px] w-px h-px overflow-hidden"
+      >
+        <label>
+          Leave this empty
+          <input
+            type="text"
+            name={HONEYPOT_FIELD}
+            tabindex="-1"
+            autocomplete="off"
+          />
+        </label>
+      </div>
+
       <p data-form-error class="text-red-400 text-xs hidden"></p>
 
       <div class="self-end">
@@ -69,7 +87,13 @@ const { class: className } = Astro.props;
 </Card>
 
 <script>
-  import { rotationFromSeed } from "../../lib/guestbook";
+  import { navigate } from "astro:transitions/client";
+  import {
+    ENTRIES_PER_PAGE,
+    messagesLabel,
+    parsePageParam,
+    rotationFromSeed,
+  } from "../../lib/guestbook";
   import {
     createEntryElement,
     createFormStatus,
@@ -89,6 +113,11 @@ const { class: className } = Astro.props;
 
     entriesGrid.querySelector("[data-empty-state]")?.remove();
     entriesGrid.prepend(card);
+    const shownEntries = entriesGrid.querySelectorAll(
+      ":scope > article[data-entry-id]",
+    );
+    if (shownEntries.length > ENTRIES_PER_PAGE)
+      shownEntries[shownEntries.length - 1].remove();
     document.dispatchEvent(new Event("guestbook:entry-added"));
   };
 
@@ -96,7 +125,7 @@ const { class: className } = Astro.props;
     const entriesCountHeading = document.getElementById("entries-count");
     if (!entriesCountHeading) return;
     const nextCount = parseInt(entriesCountHeading.textContent ?? "0", 10) + 1;
-    entriesCountHeading.textContent = `${nextCount} messages`;
+    entriesCountHeading.textContent = messagesLabel(nextCount);
   };
 
   function attachFormHandler(): void {
@@ -127,10 +156,19 @@ const { class: className } = Astro.props;
         return;
       }
 
+      form.reset();
+
+      const currentPage = parsePageParam(
+        new URLSearchParams(window.location.search).get("page"),
+      );
+      if (currentPage > 1) {
+        await navigate("/guestbook/");
+        return;
+      }
+
       prependEntryToGrid(result.entry);
       incrementEntriesCount();
 
-      form.reset();
       form.closest("details")?.removeAttribute("open");
     });
   }

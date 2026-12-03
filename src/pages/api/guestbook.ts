@@ -1,22 +1,18 @@
-import {
-  db,
-  Guestbook as GuestbookTable,
-  desc,
-  count,
-  eq,
-  isNull,
-} from "../../lib/db";
+import { getDb, Guestbook as GuestbookTable, eq, or } from "../../lib/db";
 import type { APIRoute } from "astro";
+import { HAS_DATABASE } from "../../lib/db-env";
 import { invalidateGuestbook } from "../../lib/guestbook-cache";
 import { isGuestbookAdmin } from "../../lib/guestbook-auth";
-import { ENTRIES_PER_PAGE } from "../../lib/guestbook";
+import {
+  errorResponse,
+  GUESTBOOK_DISABLED_ERROR,
+  HONEYPOT_FIELD,
+  jsonResponse,
+} from "../../lib/guestbook";
+import { clientKey, createRateLimiter } from "../../lib/rate-limit";
 import { SITE } from "../../site-config";
 
-const errorResponse = (error: string, status: number): Response =>
-  new Response(JSON.stringify({ error }), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
+const allowPost = createRateLimiter("post", 5, 10 * 60 * 1000);
 
 const isHttpUrl = (value: string): boolean => {
   try {
@@ -26,48 +22,26 @@ const isHttpUrl = (value: string): boolean => {
   }
 };
 
-export const GET: APIRoute = async ({ url }) => {
+const trimmedText = (value: unknown, maxLength: number): string =>
+  typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+
+export const POST: APIRoute = async (context) => {
+  const { request, cache, cookies } = context;
+  if (!HAS_DATABASE) return errorResponse(GUESTBOOK_DISABLED_ERROR, 503);
+
   try {
-    const page = Math.max(1, parseInt(url.searchParams.get("page") ?? "1", 10));
+    const body: unknown = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return errorResponse("Invalid request body", 400);
+    }
+    const fields = body as Record<string, unknown>;
+    const { name, message, website, parentId } = fields;
+    if (trimmedText(fields[HONEYPOT_FIELD], 1)) {
+      return errorResponse("Invalid request body", 400);
+    }
 
-    const [[{ total }], entries] = await Promise.all([
-      db
-        .select({ total: count() })
-        .from(GuestbookTable)
-        .where(isNull(GuestbookTable.parentId)),
-      db
-        .select()
-        .from(GuestbookTable)
-        .where(isNull(GuestbookTable.parentId))
-        .orderBy(desc(GuestbookTable.createdAt))
-        .limit(ENTRIES_PER_PAGE)
-        .offset((page - 1) * ENTRIES_PER_PAGE),
-    ]);
-
-    return new Response(
-      JSON.stringify({
-        entries,
-        total,
-        page,
-        totalPages: Math.ceil(total / ENTRIES_PER_PAGE),
-      }),
-      {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "public, max-age=60, stale-while-revalidate=300",
-        },
-      },
-    );
-  } catch (error) {
-    console.error("Error fetching guestbook entries:", error);
-    return errorResponse("Failed to fetch guestbook entries", 500);
-  }
-};
-
-export const POST: APIRoute = async ({ request, cache, cookies }) => {
-  try {
-    const { name, message, website, parentId } = await request.json();
+    const messageText = trimmedText(message, 1000);
+    const db = getDb();
 
     let author: {
       name: string;
@@ -79,8 +53,12 @@ export const POST: APIRoute = async ({ request, cache, cookies }) => {
       if (!isGuestbookAdmin(cookies)) {
         return errorResponse("Log in to reply", 401);
       }
-      if (!message) return errorResponse("Message is required", 400);
-      if (!Number.isInteger(parentId) || parentId <= 0) {
+      if (!messageText) return errorResponse("Message is required", 400);
+      if (
+        typeof parentId !== "number" ||
+        !Number.isInteger(parentId) ||
+        parentId <= 0
+      ) {
         return errorResponse("Invalid parentId", 400);
       }
 
@@ -97,14 +75,12 @@ export const POST: APIRoute = async ({ request, cache, cookies }) => {
 
       author = { name: SITE.author.fullName, website: SITE.site.url, parentId };
     } else {
-      if (!name || !message) {
+      const nameText = trimmedText(name, 100);
+      if (!nameText || !messageText) {
         return errorResponse("Name and message are required", 400);
       }
 
-      const websiteUrl =
-        String(website ?? "")
-          .trim()
-          .slice(0, 200) || undefined;
+      const websiteUrl = trimmedText(website, 200) || undefined;
       if (websiteUrl && !isHttpUrl(websiteUrl)) {
         return errorResponse(
           "Website must start with http:// or https://",
@@ -112,25 +88,59 @@ export const POST: APIRoute = async ({ request, cache, cookies }) => {
         );
       }
 
-      author = { name: name.trim().slice(0, 100), website: websiteUrl };
+      if (!(await allowPost(clientKey(context)))) {
+        return errorResponse(
+          "Too many messages. Try again in a few minutes.",
+          429,
+        );
+      }
+
+      author = { name: nameText, website: websiteUrl };
     }
 
-    const result = await db
+    const [created] = await db
       .insert(GuestbookTable)
       .values({
         ...author,
-        message: message.trim().slice(0, 1000),
+        message: messageText,
         createdAt: new Date(),
       })
       .returning();
     await invalidateGuestbook(cache);
 
-    return new Response(JSON.stringify(result[0]), {
-      status: 201,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(created, 201);
   } catch (error) {
     console.error("Error creating guestbook entry:", error);
     return errorResponse("Failed to create guestbook entry", 500);
+  }
+};
+
+export const DELETE: APIRoute = async ({ url, cache, cookies }) => {
+  if (!HAS_DATABASE) return errorResponse(GUESTBOOK_DISABLED_ERROR, 503);
+  if (!isGuestbookAdmin(cookies)) return errorResponse("Log in to delete", 401);
+
+  const entryId = Number(url.searchParams.get("id"));
+  if (!Number.isInteger(entryId) || entryId <= 0) {
+    return errorResponse("Invalid id", 400);
+  }
+
+  try {
+    const deleted = await getDb()
+      .delete(GuestbookTable)
+      .where(
+        or(
+          eq(GuestbookTable.id, entryId),
+          eq(GuestbookTable.parentId, entryId),
+        ),
+      )
+      .returning({ id: GuestbookTable.id });
+
+    if (deleted.length === 0) return errorResponse("Message not found", 404);
+    await invalidateGuestbook(cache);
+
+    return jsonResponse({ deleted: deleted.map((row) => row.id) }, 200);
+  } catch (error) {
+    console.error("Error deleting guestbook entry:", error);
+    return errorResponse("Failed to delete guestbook entry", 500);
   }
 };

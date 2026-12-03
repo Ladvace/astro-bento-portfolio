@@ -1,4 +1,4 @@
-import { defineConfig, envField, fontProviders } from "astro/config";
+import { defineConfig, envField } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import netlify from "@astrojs/netlify";
 import { cacheNetlify } from "@astrojs/netlify/cache";
@@ -12,64 +12,36 @@ import { remarkReadingTime } from "./src/lib/remark-reading-time.mjs";
 import svelte from "@astrojs/svelte";
 
 import { unified } from "@astrojs/markdown-remark";
+import { existsSync, readdirSync } from "node:fs";
+import { DATA_DIR, env } from "./src/lib/data-source.mjs";
 
-const envSiteUrl = process.env.SITE_URL ?? "https://gianmarcocavallo.com/";
+const envSiteUrl = env.SITE_URL ?? "https://gianmarcocavallo.com/";
 const site = envSiteUrl.endsWith("/") ? envSiteUrl : `${envSiteUrl}/`;
 const siteNoTrailingSlash = site.endsWith("/") ? site.slice(0, -1) : site;
 
+const hasDatabase = Boolean(env.TURSO_DATABASE_URL || env.ASTRO_DB_REMOTE_URL);
+
+const blogDir = `${DATA_DIR}/blog`;
+const hasBlogPosts =
+  existsSync(blogDir) &&
+  readdirSync(blogDir, { recursive: true }).some(
+    (file) =>
+      String(file).endsWith(".md") &&
+      !String(file).split("/").pop().startsWith("_"),
+  );
+
 // https://astro.build/config
 export default defineConfig({
-  fonts: [
-    {
-      provider: fontProviders.local(),
-      name: "CabinetGrotesk",
-      cssVariable: "--font-cabinet-grotesk",
-      display: "swap",
-      fallbacks: ["system-ui", "sans-serif"],
-      optimizedFallbacks: true,
-      options: {
-        variants: [
-          {
-            weight: "100 1000",
-            style: "normal",
-            src: ["./src/assets/fonts/CabinetGrotesk-Variable.woff2"],
-          },
-        ],
-      },
-    },
-    {
-      provider: fontProviders.local(),
-      name: "Satoshi",
-      cssVariable: "--font-satoshi",
-      display: "swap",
-      fallbacks: ["system-ui", "sans-serif"],
-      optimizedFallbacks: true,
-      options: {
-        variants: [
-          {
-            weight: "100 1000",
-            style: "normal",
-            src: ["./src/assets/fonts/Satoshi-Variable.woff2"],
-          },
-          {
-            weight: "100 1000",
-            style: "italic",
-            src: ["./src/assets/fonts/Satoshi-VariableItalic.woff2"],
-          },
-        ],
-      },
-    },
-  ],
   site,
   integrations: [
     sitemap({
-      filter: (page) => !page.includes("/guestbook/login"),
+      filter: (page) =>
+        !page.includes("/guestbook/login") &&
+        (hasDatabase || !new URL(page).pathname.startsWith("/guestbook")) &&
+        (hasBlogPosts || !new URL(page).pathname.startsWith("/blog")),
     }),
     robotsTxt({
-      sitemap: [
-        `${siteNoTrailingSlash}/sitemap-index.xml`,
-        `${siteNoTrailingSlash}/sitemap-0.xml`,
-      ],
+      sitemap: `${siteNoTrailingSlash}/sitemap-index.xml`,
     }),
     solidJs(),
     UnoCSS({ injectReset: true }),
@@ -86,13 +58,23 @@ export default defineConfig({
     defaultStrategy: "hover",
   },
   env: {
-    schema: {
-      GUESTBOOK_ADMIN_SECRET: envField.string({
-        context: "server",
-        access: "secret",
-        optional: true,
-      }),
-    },
+    schema: Object.fromEntries(
+      [
+        "GUESTBOOK_ADMIN_SECRET",
+        "RATE_LIMIT_SECRET",
+        "TURSO_DATABASE_URL",
+        "TURSO_AUTH_TOKEN",
+        "ASTRO_DB_REMOTE_URL",
+        "ASTRO_DB_APP_TOKEN",
+      ].map((name) => [
+        name,
+        envField.string({
+          context: "server",
+          access: "secret",
+          optional: true,
+        }),
+      ]),
+    ),
   },
   output: "server",
   adapter: netlify({ middlewareMode: "edge" }),

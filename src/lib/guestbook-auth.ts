@@ -4,7 +4,7 @@ import { getSecret } from "astro:env/server";
 import { OWNER_HINT_COOKIE } from "./guestbook";
 
 const COOKIE_NAME = "guestbook-admin";
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 90;
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const MIN_SECRET_LENGTH = 32;
 
 // A missing or short secret disables admin access entirely.
@@ -19,18 +19,23 @@ const sha256 = (value: string): Buffer =>
 const safeEqual = (a: string, b: string): boolean =>
   timingSafeEqual(sha256(a), sha256(b));
 
-// Derived from the secret, so the cookie never holds the secret itself and
-// rotating the secret logs out every session.
-const sessionValue = (secret: string): string =>
-  createHmac("sha256", secret).update("guestbook-admin-session").digest("hex");
+const sessionValue = (secret: string, expiresAt: number): string =>
+  `${expiresAt}.${createHmac("sha256", secret)
+    .update(`guestbook-admin-session:${expiresAt}`)
+    .digest("hex")}`;
+
+const nowInSeconds = (): number => Math.floor(Date.now() / 1000);
 
 export const isGuestbookAdmin = (cookies: AstroCookies): boolean => {
   const secret = readSecret();
   const session = cookies.get(COOKIE_NAME)?.value;
+  if (secret === undefined || session === undefined) return false;
+
+  const expiresAt = Number(session.split(".")[0]);
   return (
-    secret !== undefined &&
-    session !== undefined &&
-    safeEqual(session, sessionValue(secret))
+    Number.isSafeInteger(expiresAt) &&
+    expiresAt > nowInSeconds() &&
+    safeEqual(session, sessionValue(secret, expiresAt))
   );
 };
 
@@ -47,7 +52,8 @@ export const logInAdmin = (
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
   } as const;
-  cookies.set(COOKIE_NAME, sessionValue(secret), {
+  const expiresAt = nowInSeconds() + SESSION_MAX_AGE_SECONDS;
+  cookies.set(COOKIE_NAME, sessionValue(secret, expiresAt), {
     ...options,
     httpOnly: true,
   });

@@ -10,25 +10,50 @@ import {
   logOutAdmin,
 } from "../../lib/guestbook-auth";
 import { GUESTBOOK_INPUT_CLASS } from "../../lib/guestbook";
+import { HAS_DATABASE } from "../../lib/db-env";
+import { clientKey, createRateLimiter } from "../../lib/rate-limit";
+
+const allowLogin = createRateLimiter("login", 10, 15 * 60 * 1000);
 
 Astro.response.headers.set("Cache-Control", "no-store");
 
 let hasError = false;
+let isRateLimited = false;
+let isUnavailable = false;
+
+const isLoginAllowed = async (): Promise<boolean> => {
+  if (!HAS_DATABASE) {
+    isUnavailable = true;
+    return false;
+  }
+  try {
+    return await allowLogin(clientKey(Astro));
+  } catch (error) {
+    console.error("Error checking the login rate limit:", error);
+    isUnavailable = true;
+    return false;
+  }
+};
 
 if (Astro.request.method === "POST") {
   const formData = await Astro.request.formData();
 
   if (formData.get("intent") === "logout") {
     logOutAdmin(Astro.cookies);
-    return Astro.redirect("/guestbook", 303);
+    return Astro.redirect("/guestbook/", 303);
   }
 
-  if (logInAdmin(Astro.cookies, (formData.get("secret") ?? "").toString())) {
-    return Astro.redirect("/guestbook", 303);
+  if (!(await isLoginAllowed())) {
+    isRateLimited = !isUnavailable;
+    Astro.response.status = isUnavailable ? 503 : 429;
+  } else if (
+    logInAdmin(Astro.cookies, (formData.get("secret") ?? "").toString())
+  ) {
+    return Astro.redirect("/guestbook/", 303);
+  } else {
+    hasError = true;
+    Astro.response.status = 401;
   }
-
-  hasError = true;
-  Astro.response.status = 401;
 }
 
 const isAdmin = isGuestbookAdmin(Astro.cookies);
@@ -37,7 +62,7 @@ const isAdmin = isGuestbookAdmin(Astro.cookies);
 <Layout title="Guestbook login" description="Guestbook login" noindex>
   <div class="flex flex-col items-center px-4 pt-8 pb-24">
     <div class="w-full max-w-3xl mb-16">
-      <BackLink href="/guestbook" />
+      <BackLink href="/guestbook/" />
     </div>
 
     <header class="w-full max-w-xl mb-8 text-center">
@@ -87,13 +112,21 @@ const isAdmin = isGuestbookAdmin(Astro.cookies);
                 autofocus
                 autocomplete="current-password"
                 aria-invalid={hasError ? "true" : undefined}
-                aria-describedby={hasError ? "login-error" : undefined}
+                aria-describedby={
+                  hasError || isRateLimited || isUnavailable
+                    ? "login-error"
+                    : undefined
+                }
                 class={GUESTBOOK_INPUT_CLASS}
               />
             </label>
-            {hasError && (
+            {(hasError || isRateLimited || isUnavailable) && (
               <p id="login-error" role="alert" class="text-red-400 text-xs">
-                That secret didn't match. Check it and try again.
+                {isUnavailable
+                  ? "Login is unavailable right now. Try again later."
+                  : isRateLimited
+                    ? "Too many attempts. Try again in a few minutes."
+                    : "That secret didn't match. Check it and try again."}
               </p>
             )}
             <div class="self-end">

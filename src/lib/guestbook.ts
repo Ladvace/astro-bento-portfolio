@@ -13,6 +13,30 @@ export type GuestbookEntry = {
 
 export const ENTRIES_PER_PAGE = 10;
 
+export const parsePageParam = (value: string | null): number => {
+  const page = Number(value ?? "1");
+  return Number.isSafeInteger(page) && page >= 1 ? page : 1;
+};
+
+export const jsonResponse = (
+  body: unknown,
+  status: number,
+  headers: Record<string, string> = {},
+): Response =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+
+export const errorResponse = (error: string, status: number): Response =>
+  jsonResponse({ error }, status);
+
+export const GUESTBOOK_DISABLED_ERROR = "The guestbook isn't set up";
+
+export const ALREADY_HEARTED_STATUS = 409;
+
+export const HONEYPOT_FIELD = "fax";
+
 // Readable by page scripts to skip the session check for visitors. It grants
 // nothing: the HttpOnly session cookie is what the server checks.
 export const OWNER_HINT_COOKIE = "guestbook-owner";
@@ -21,6 +45,9 @@ export const replyLabel = (replyCount: number): string => {
   if (replyCount === 0) return "Reply";
   return replyCount === 1 ? "1 reply" : `${replyCount} replies`;
 };
+
+export const messagesLabel = (messageCount: number): string =>
+  messageCount === 1 ? "1 message" : `${messageCount} messages`;
 
 const AVATAR_COLORS = [
   "bg-violet-500",

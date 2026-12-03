@@ -1,19 +1,22 @@
 import {
   avatarColorForSeed,
+  formatTimeAgo,
   getInitials,
   GUESTBOOK_NAME_CLASS,
+  HONEYPOT_FIELD,
   type GuestbookEntry,
 } from "./guestbook";
 
 export type CreatedGuestbookEntry = Pick<
   GuestbookEntry,
-  "id" | "name" | "message" | "website" | "parentId"
+  "id" | "name" | "message" | "website" | "parentId" | "createdAt"
 >;
 
 type GuestbookSubmission = {
   name: string;
   message: string;
   website: string | undefined;
+  [HONEYPOT_FIELD]: string;
 };
 
 type GuestbookReplySubmission = {
@@ -44,13 +47,16 @@ export const createEntryElement = (
   const avatar = element.querySelector("[data-entry-avatar]");
   const link = element.querySelector<HTMLAnchorElement>("[data-entry-link]");
   const name = element.querySelector("[data-entry-name]");
-  if (!message || !avatar || !link || !name) return null;
+  const time = element.querySelector<HTMLTimeElement>("[data-entry-time]");
+  if (!message || !avatar || !link || !name || !time) return null;
 
   element.dataset.entryId = String(entry.id);
   message.textContent = entry.message;
   avatar.textContent = getInitials(entry.name);
   avatar.classList.replace(avatarColorForSeed(0), avatarColorForSeed(entry.id));
   name.textContent = entry.name;
+  time.dateTime = new Date(entry.createdAt).toISOString();
+  time.textContent = formatTimeAgo(entry.createdAt);
 
   if (entry.website) {
     link.href = entry.website;
@@ -60,6 +66,14 @@ export const createEntryElement = (
   }
 
   return element;
+};
+
+export const refreshEntryTimes = (): void => {
+  document
+    .querySelectorAll<HTMLTimeElement>("[data-entry-time]")
+    .forEach((time) => {
+      time.textContent = formatTimeAgo(time.dateTime);
+    });
 };
 
 export const createFormStatus = (form: HTMLFormElement) => {
@@ -92,6 +106,7 @@ export const readGuestbookSubmission = (
     name: (formData.get("name") ?? "").toString().trim(),
     message: (formData.get("message") ?? "").toString().trim(),
     website: website || undefined,
+    [HONEYPOT_FIELD]: (formData.get(HONEYPOT_FIELD) ?? "").toString(),
   };
 };
 
@@ -115,5 +130,22 @@ export const postGuestbookEntry = async (
     return { entry: (await response.json()) as CreatedGuestbookEntry };
   } catch {
     return { error: GENERIC_ERROR_MESSAGE };
+  }
+};
+
+export const deleteGuestbookEntry = async (
+  entryId: number,
+): Promise<{ error: string } | null> => {
+  try {
+    const response = await fetch(`/api/guestbook?id=${entryId}`, {
+      method: "DELETE",
+    });
+    if (response.ok) return null;
+    const errorBody: GuestbookErrorBody = await response
+      .json()
+      .catch(() => ({}));
+    return { error: errorBody.error ?? "Failed to delete. Please try again." };
+  } catch {
+    return { error: "Failed to delete. Please try again." };
   }
 };

@@ -17,7 +17,7 @@ interface Props {
 const { entry } = Astro.props;
 const avatarColor = avatarColorForSeed(entry.id);
 const avatarInitials = getInitials(entry.name);
-const postedAgo = formatTimeAgo(entry.createdAt);
+const postedAt = new Date(entry.createdAt);
 const heartCount = entry.heartCount ?? 0;
 ---
 
@@ -37,7 +37,11 @@ const heartCount = entry.heartCount ?? 0;
         data-entry-link
         href={entry.website}
         target="_blank"
-        rel="noopener noreferrer"
+        rel={
+          entry.parentId === null
+            ? "nofollow ugc noopener noreferrer"
+            : "noopener noreferrer"
+        }
         class={GUESTBOOK_NAME_LINK_CLASS}
       >
         <span data-entry-name>{entry.name}</span>
@@ -54,7 +58,13 @@ const heartCount = entry.heartCount ?? 0;
       <span class="text-primary-400 text-xs font-semibold">Author</span>
     )
   }
-  <span class="text-darkslate-300 text-xs">{postedAgo}</span>
+  <time
+    data-entry-time
+    datetime={postedAt.toISOString()}
+    class="text-darkslate-300 text-xs"
+  >
+    {formatTimeAgo(postedAt)}
+  </time>
 </div>
 <button
   type="button"
