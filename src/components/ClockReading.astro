@@ -1,0 +1,117 @@
+---
+import { formatTimeIn, getTimezoneAbbreviation } from "../lib/timezone";
+import { SITE } from "../site-config";
+
+interface Props {
+  timezone?: string;
+  place: string;
+}
+
+const { timezone, place } = Astro.props;
+
+const now = new Date();
+---
+
+<div
+  data-clock
+  data-timezone={timezone}
+  data-place={place}
+  class="flex flex-col md:flex-1 md:items-center md:justify-center lg:flex-none lg:items-start lg:justify-start"
+>
+  <slot />
+  <time
+    data-clock-time
+    datetime={now.toISOString()}
+    class="whitespace-nowrap text-2xl font-bold tabular-nums leading-tight transition-colors md:text-fluid-clock-md lg:text-fluid-clock"
+  >
+    {formatTimeIn(timezone ?? SITE.location.timezone, now, true)}
+  </time>
+  <div class="flex items-center gap-2 self-stretch text-xs text-darkslate-300">
+    <span data-clock-zone class="w-[8ch] shrink-0"
+      >{timezone ? getTimezoneAbbreviation(timezone, now) : " "}</span
+    >
+    <div
+      data-clock-strip
+      class="hour-strip"
+      role="slider"
+      tabindex="0"
+      aria-valuemin="0"
+      aria-valuemax="1439"
+      aria-valuenow="0"
+      hidden
+    >
+      {Array.from({ length: 24 }, () => <span class="hour-cell" />)}
+      <span class="hour-needle" aria-hidden="true"></span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hour-strip {
+    position: relative;
+    display: flex;
+    flex: 1;
+    max-width: 220px;
+    gap: 2px;
+    box-sizing: content-box;
+    height: 13px;
+    padding-block: 6px;
+    margin-block: -6px;
+    cursor: ew-resize;
+    touch-action: none;
+    outline: none;
+    background: linear-gradient(var(--darkslate-400), var(--darkslate-400))
+      center / 100% 1px no-repeat;
+  }
+  .hour-strip[hidden] {
+    display: none;
+  }
+  .hour-strip:focus-visible {
+    outline: 1px solid var(--primary-500);
+    outline-offset: 1px;
+  }
+  .hour-cell {
+    position: relative;
+    flex: 1;
+  }
+  .hour-cell::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: calc(50% + 0.5px);
+    height: var(--bar, 1px);
+    background: var(--darkslate-400);
+  }
+  .hour-cell.is-day::before {
+    top: auto;
+    bottom: calc(50% + 0.5px);
+    background: var(--darkslate-200);
+  }
+  .hour-needle {
+    position: absolute;
+    top: 4px;
+    left: calc(var(--now, 0) * (100% - 3px));
+    width: 3px;
+    height: 17px;
+    background: var(--primary-500);
+    box-shadow: 0 0 0 1px var(--darkslate-500);
+    pointer-events: none;
+    animation: needle-pulse 1.6s steps(2, jump-none) infinite alternate;
+  }
+  @keyframes needle-pulse {
+    to {
+      opacity: 0.4;
+    }
+  }
+  :global([data-previewing]) [data-clock-time] {
+    color: var(--primary-500);
+  }
+  :global([data-previewing]) .hour-needle {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hour-needle {
+      animation: none;
+    }
+  }
+</style>
