@@ -53,6 +53,10 @@ const Carousel = () => {
 
   createEffect(animate);
 
+  const selectItem = (index: number): void => {
+    setProgress((index / carouselItems.length) * 100 + 10);
+  };
+
   const handleWheel = (e: WheelEvent): void => {
     const wheelProgress = e.deltaY * speedWheel;
     setProgress(progress() + wheelProgress);
@@ -134,9 +138,16 @@ const Carousel = () => {
                 "translate(calc(var(--active) * 300%), calc(var(--active) * 100%)) rotate(calc(var(--active) * 120deg))",
               margin: "calc(var(--height)* -0.5) 0 0 calc(var(--width)* -0.5)",
             }}
-            onClick={() =>
-              setProgress((index() / carouselItems.length) * 100 + 10)
-            }
+            role="button"
+            tabIndex={0}
+            aria-label={item.title}
+            onClick={() => selectItem(index())}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                selectItem(index());
+              }
+            }}
           >
             <div
               class="carousel-box absolute inset-0 z-10 transition-opacity duration-800 ease-[cubic-bezier(0,0.02,0,1)]"

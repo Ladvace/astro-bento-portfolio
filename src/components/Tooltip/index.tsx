@@ -35,36 +35,18 @@ function Tooltip(props: Props) {
     "That's it, I'm done!",
   ];
 
-  const currentMessage = () => {
-    const count = clickCount();
-    if (count >= messages.length) {
-      return messages[messages.length - 1];
-    }
-    return messages[count];
-  };
+  const currentMessage = () =>
+    messages[Math.min(clickCount(), messages.length - 1)];
 
   return (
     <div class={`h-full relative inline-block ${props.class ?? ""}`}>
       <div
         class="h-full"
-        onMouseDown={() => {
+        onPointerDown={() => {
           setIsVisible(!isVisible());
-          if (isVisible()) {
-            setClickCount((count) => count + 1);
-          }
+          if (isVisible()) setClickCount((count) => count + 1);
         }}
-        onMouseUp={() => {
-          setIsVisible(false);
-        }}
-        onTouchStart={() => {
-          setIsVisible(!isVisible());
-          if (isVisible()) {
-            setClickCount((count) => count + 1);
-          }
-        }}
-        onTouchEnd={() => {
-          setIsVisible(false);
-        }}
+        onPointerUp={() => setIsVisible(false)}
       >
         {props.children}
       </div>

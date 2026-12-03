@@ -1,7 +1,11 @@
 const OFFSCREEN_MARGIN = "100px";
 
+export function reducedMotionQuery(): MediaQueryList {
+  return window.matchMedia("(prefers-reduced-motion: reduce)");
+}
+
 export function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return reducedMotionQuery().matches;
 }
 
 export function runWhileVisible(

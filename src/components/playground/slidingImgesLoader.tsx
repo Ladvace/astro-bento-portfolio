@@ -6,11 +6,26 @@ import {
 } from "motion";
 
 const images = [
-  "https://images.pexels.com/photos/17860201/pexels-photo-17860201/free-photo-of-yellow-full-moon-in-the-evening-sky.jpeg?auto=compress&cs=tinysrgb&w=800&lazy=load",
-  "https://images.pexels.com/photos/18091901/pexels-photo-18091901/free-photo-of-light-city-road-traffic.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-  "https://images.pexels.com/photos/17427379/pexels-photo-17427379/free-photo-of-a-pelican-by-a-sea.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
-  "https://images.pexels.com/photos/18306269/pexels-photo-18306269.jpeg?auto=compress&cs=tinysrgb&w=800&lazy=load",
-  "https://images.pexels.com/photos/17427379/pexels-photo-17427379/free-photo-of-a-pelican-by-a-sea.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
+  {
+    src: "https://images.pexels.com/photos/17860201/pexels-photo-17860201/free-photo-of-yellow-full-moon-in-the-evening-sky.jpeg?auto=compress&cs=tinysrgb&w=800&lazy=load",
+    alt: "Yellow full moon in the evening sky",
+  },
+  {
+    src: "https://images.pexels.com/photos/18091901/pexels-photo-18091901/free-photo-of-light-city-road-traffic.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
+    alt: "Light trails of city road traffic at night",
+  },
+  {
+    src: "https://images.pexels.com/photos/17427379/pexels-photo-17427379/free-photo-of-a-pelican-by-a-sea.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
+    alt: "A pelican by the sea",
+  },
+  {
+    src: "https://images.pexels.com/photos/18306269/pexels-photo-18306269.jpeg?auto=compress&cs=tinysrgb&w=800&lazy=load",
+    alt: "A woman in an embroidered rust jacket beside a mirror in the desert",
+  },
+  {
+    src: "https://images.pexels.com/photos/17427379/pexels-photo-17427379/free-photo-of-a-pelican-by-a-sea.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2",
+    alt: "A pelican by the sea",
+  },
 ];
 
 const getImagesForColumn = (props: {
@@ -47,7 +62,7 @@ export const Column = (props: {
           isEdge: props.isEdge,
         }}
       >
-        {columnImages.map((imageUrl, index) => (
+        {columnImages.map((image, index) => (
           <div
             id="img-container"
             class={[
@@ -56,11 +71,11 @@ export const Column = (props: {
             ].join(" ")}
           >
             <img
-              alt={`Image ${index}`}
+              alt={image.alt}
               width={300}
               height={100}
               class="w-full h-full min-w-full rounded-2xl object-cover will-change-transform"
-              src={imageUrl}
+              src={image.src}
             />
           </div>
         ))}
@@ -165,9 +180,9 @@ const SlidingImgesLoader = () => {
         }
       >
         <img
-          alt="img"
+          alt={images[2].alt}
           class="w-full h-full min-w-full rounded-2xl object-cover"
-          src={images[2]}
+          src={images[2].src}
         />
       </div>
     </div>

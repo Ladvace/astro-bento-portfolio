@@ -118,12 +118,14 @@ export default function Rifle1(props: { rivUrl: string }) {
 
       <div class="flex flex-col relative">
         <div class="flex gap-2 items-center justify-center absolute top-10 left-10 z-10">
-          <input
-            type="checkbox"
-            id="keep-shooting"
-            name="continuous-shooting"
-          />
-          <label for="keep-shooting">Continuous Shooting</label>
+          <label class="flex gap-2 items-center">
+            <input
+              type="checkbox"
+              id="keep-shooting"
+              name="continuous-shooting"
+            />
+            Continuous Shooting
+          </label>
         </div>
         <div
           class={loadMessage() === null ? "opacity-40 pointer-events-none" : ""}
