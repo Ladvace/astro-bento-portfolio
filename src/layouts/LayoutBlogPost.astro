@@ -31,6 +31,7 @@ const { title, description, pubDate, minutesRead } = Astro.props;
     <article class="post-body">
       <slot />
     </article>
+    <div data-track-read={title} aria-hidden="true"></div>
   </main>
 </BasicLayout>
 

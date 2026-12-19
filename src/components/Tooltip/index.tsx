@@ -1,4 +1,5 @@
 import { type JSX, Show, createSignal } from "solid-js";
+import { track } from "../../lib/analytics";
 
 type Props = {
   children?: JSX.Element;
@@ -44,7 +45,10 @@ function Tooltip(props: Props) {
         class="h-full"
         onPointerDown={() => {
           setIsVisible(!isVisible());
-          if (isVisible()) setClickCount((count) => count + 1);
+          if (!isVisible()) return;
+          setClickCount((count) => count + 1);
+          if (clickCount() === 1 || clickCount() === messages.length)
+            track("easter-egg", { clicks: clickCount() });
         }}
         onPointerUp={() => setIsVisible(false)}
       >

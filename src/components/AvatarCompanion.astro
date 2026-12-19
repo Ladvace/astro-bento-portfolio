@@ -57,6 +57,7 @@ const style = [
 
 <script>
   import { reducedMotionQuery } from "../lib/motion-gate";
+  import { track } from "../lib/analytics";
   import {
     CLIPS,
     ONE_SHOT,
@@ -235,7 +236,9 @@ const style = [
 
     document.addEventListener("click", (event) => {
       const target = event.target as HTMLElement | null;
-      if (target?.closest("#companion-toggle")) setEnabled(!enabled);
+      if (!target?.closest("#companion-toggle")) return;
+      setEnabled(!enabled);
+      track("companion-toggle", { enabled });
     });
 
     document.addEventListener("visibilitychange", () => {

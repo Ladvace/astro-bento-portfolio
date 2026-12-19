@@ -92,6 +92,7 @@ const BTN = `style-btn ${BTN_BASE}`;
 
 <script>
   import { CHIME, play } from "../lib/sound";
+  import { track } from "../lib/analytics";
   import { prefersReducedMotion } from "../lib/motion-gate";
   import {
     applyAppearance,
@@ -181,12 +182,14 @@ const BTN = `style-btn ${BTN_BASE}`;
     document.getElementById("border-toggle")?.addEventListener("click", () => {
       switchBorderMode();
       play(CHIME);
+      track("card-border-toggle", { custom: isCustomBorder() });
     });
 
     document.querySelectorAll<HTMLElement>(".style-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (btn.id === "style-panel-toggle") return;
         localStorage.setItem("portfolioStyle", btn.dataset.style as string);
+        track("style-change", { style: btn.dataset.style as string });
         play(CHIME);
         if (isCustomBorder()) return switchBorderMode();
         applyBorderMode();

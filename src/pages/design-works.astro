@@ -18,6 +18,7 @@ const works = await Promise.all(
 
 <script>
   import { prefersReducedMotion } from "../lib/motion-gate";
+  import { track } from "../lib/analytics";
   import { wait } from "../lib/helpers";
 
   const STEPS = [32, 64, 128];
@@ -100,6 +101,7 @@ const works = await Promise.all(
       lightboxImg.src = src;
       lightboxImg.alt = alt;
       lightboxAlt.textContent = alt;
+      track("design-work-open", { title: alt });
       overlay.classList.remove("opacity-0", "pointer-events-none");
       overlay.classList.add("opacity-100");
       document.body.style.overflow = "hidden";

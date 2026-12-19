@@ -323,6 +323,9 @@ const schema = {
   import { initNineSliceFallback } from "../lib/nine-slice-fallback";
   import { CARD_HOVER, play } from "../lib/sound";
   import { SITE } from "../site-config";
+  import { initAnalytics, track } from "../lib/analytics";
+
+  initAnalytics();
 
   let disposeNineSlice: (() => void) | null = null;
   let soundEnabled = localStorage.getItem("soundEnabled") !== "false";
@@ -348,6 +351,7 @@ const schema = {
       soundEnabled = !soundEnabled;
       localStorage.setItem("soundEnabled", String(soundEnabled));
       updateToggleIcon();
+      track("sound-toggle", { enabled: soundEnabled });
     });
   }
 

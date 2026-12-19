@@ -101,6 +101,7 @@ const { class: className } = Astro.props;
     readGuestbookSubmission,
     type CreatedGuestbookEntry,
   } from "../../lib/guestbook-client";
+  import { track } from "../../lib/analytics";
 
   const prependEntryToGrid = (entry: CreatedGuestbookEntry): void => {
     const entriesGrid = document.getElementById("entries");
@@ -156,6 +157,7 @@ const { class: className } = Astro.props;
         return;
       }
 
+      track("guestbook-sign", { withWebsite: Boolean(submission.website) });
       form.reset();
 
       const currentPage = parsePageParam(

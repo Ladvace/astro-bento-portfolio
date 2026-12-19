@@ -60,6 +60,8 @@ const socialLinkClass =
 </Card>
 
 <script>
+  import { track } from "../lib/analytics";
+
   const RESET_MS = 1500;
 
   document.addEventListener("click", async (event) => {
@@ -73,6 +75,7 @@ const socialLinkClass =
     } catch {
       return;
     }
+    track("email-copy");
     const status = button.querySelector(".sr-only");
     button.classList.add("is-copied");
     if (status) status.textContent = "Email copied";
